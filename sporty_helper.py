@@ -27,6 +27,8 @@ SPORTY_MENU = {
     "1H Over 1.5": "1st Half -> Over 1.5 Goals",
     "2H Over 0.5": "2nd Half -> Over 0.5 Goals",
     "2H Over 1.5": "2nd Half -> Over 1.5 Goals",
+    "1H Corners Over 3.5": "1st Half - Corners -> Over 3.5",
+    "1H Corners Over 4.5": "1st Half - Corners -> Over 4.5",
     "Corners Over 6.5": "Corners -> Over 6.5",
     "Corners Over 7.5": "Corners -> Over 7.5",
     "Corners Over 8.5": "Corners -> Over 8.5",
@@ -95,15 +97,23 @@ def _pick_for_market(item, market_choice):
         if "DNB 1" in mkts and "DNB 2" in mkts:
             return ("DNB 1", round(mkts["DNB 1"] * 100)) if mkts["DNB 1"] >= mkts["DNB 2"] else ("DNB 2", round(mkts["DNB 2"] * 100))
         return None, 0
-    if market_choice in ("Over 1.5 Goals", "Over 2.5 Goals", "BTTS (GG)", "1H Over 0.5", "Corners Over 8.5", "Cards Over 3.5"):
-        key_map = {"Over 1.5 Goals": "Over 1.5", "Over 2.5 Goals": "Over 2.5", "BTTS (GG)": "BTTS Yes", "1H Over 0.5": "1H Over 0.5", "Corners Over 8.5": "Corners Over 8.5", "Cards Over 3.5": "Cards Over 3.5"}
+    if market_choice in ("Over 1.5 Goals", "Over 2.5 Goals", "BTTS (GG)", "1H Over 0.5", "1H Corners Over 3.5", "1H Corners Over 4.5", "Corners Over 8.5", "Cards Over 3.5"):
+        key_map = {
+            "Over 1.5 Goals": "Over 1.5",
+            "Over 2.5 Goals": "Over 2.5",
+            "BTTS (GG)": "BTTS Yes",
+            "1H Over 0.5": "1H Over 0.5",
+            "1H Corners Over 3.5": "1H Corners Over 3.5",
+            "1H Corners Over 4.5": "1H Corners Over 4.5",
+            "Corners Over 8.5": "Corners Over 8.5",
+            "Cards Over 3.5": "Cards Over 3.5",
+        }
         k = key_map[market_choice]
         if k in mkts:
             return k, round(mkts[k] * 100)
         return None, 0
-    # Best Mixed (highest calibrated market among reliable options)
     if mkts:
-        safe_keys = ["1X", "X2", "Over 1.5", "Under 3.5", "DNB 1", "DNB 2", "1H Over 0.5", "Corners Over 8.5", "Home Win (1)", "Away Win (2)", "BTTS Yes", "Over 2.5"]
+        safe_keys = ["1H Over 0.5", "1H Corners Over 3.5", "1X", "X2", "Over 1.5", "Under 3.5", "DNB 1", "DNB 2", "Corners Over 8.5", "Home Win (1)", "Away Win (2)", "BTTS Yes", "Over 2.5"]
         cands = [(k, mkts[k]) for k in safe_keys if k in mkts]
         if cands:
             best_k, best_p = max(cands, key=lambda x: x[1])
@@ -200,7 +210,7 @@ def render_analysis_cards(rows):
         ou_t = html.escape(str(r.get("O/U 2.5", "-")))
         bt_t = html.escape(str(r.get("BTTS", "-")))
         rk_t = html.escape(str(r.get("Risks", "")))
-        extra = (' | 1H Ov0.5: <b>'+h1_t+'</b>' if h1_t != "-" else '') + (' | <b>'+cn_t+'</b>' if cn_t != "-" else '')
+        extra = (' | 1H: <b>'+h1_t+'</b>' if h1_t != "-" else '') + (' | <b>'+cn_t+'</b>' if cn_t != "-" else '')
         rfoot = ('<div class="mmeta" style="margin-top:4px;color:#fca5a5;">Risk: '+rk_t+'</div>' if rk_t else '')
         cards.append('<div class="mcard"><div class="mmeta">'+lg+dt+' | Odds: '+odds_t+'</div><div class="mtitle">'+match_t+'</div><div class="prow"><span class="p-green">Pick: '+tip_t+'</span><span class="p-blue">Safe: '+safe_t+'</span><span class="p-gold">O/U 2.5: '+ou_t+'</span></div><div class="mfoot">BTTS: <b>'+bt_t+'</b>'+extra+'</div>'+rfoot+'</div>')
     return "".join(cards)
