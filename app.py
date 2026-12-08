@@ -7,8 +7,18 @@ import ui_tabs as ut
 
 st.set_page_config(page_title="World Football Predictor Pro", page_icon="⚽", layout="wide")
 st.markdown("""<style>
-[data-testid="stAppViewContainer"]{background:radial-gradient(circle at 18% 15%,rgba(16,185,129,0.18),transparent 42%),radial-gradient(circle at 85% 20%,rgba(56,189,248,0.14),transparent 40%),linear-gradient(145deg,#040d0a 0%,#091722 50%,#050c14 100%);color:#f1f5f9;overflow-x:hidden;}
-.block-container{max-width:100%;overflow-x:hidden;}
+html, body, [data-testid="stAppViewContainer"], section.main {
+    background: radial-gradient(circle at 18% 15%,rgba(16,185,129,0.18),transparent 42%),
+                radial-gradient(circle at 85% 20%,rgba(56,189,248,0.14),transparent 40%),
+                linear-gradient(145deg,#040d0a 0%,#091722 50%,#050c14 100%);
+    color: #f1f5f9;
+    overflow-y: auto !important;
+}
+.block-container {
+    max-width: 100%;
+    padding-top: 1.2rem;
+    padding-bottom: 12rem !important;
+}
 [data-testid="stHeader"]{background:rgba(4,13,10,0.55);backdrop-filter:blur(8px);}
 [data-testid="stSidebar"]{background:linear-gradient(180deg,#06131a 0%,#081c18 100%);border-right:1px solid rgba(16,185,129,0.25);}
 .hero-banner{background:linear-gradient(120deg,rgba(16,185,129,0.20),rgba(15,23,42,0.85));border:1px solid rgba(52,211,153,0.35);border-radius:14px;padding:12px 16px;margin-bottom:10px;}
@@ -94,7 +104,7 @@ sec_ai = pr.get_secret("GROQ_API_KEY") if ai_prov == "Groq (Free AI)" else (pr.g
 ai_key = st.sidebar.text_input("Free AI Key", value=sec_ai, type="password") if ai_prov != ai_provs[0] else ""
 odds_events, odds_dict, odds_err = pr.load_the_odds_api(okey)
 
-# --- PERSISTENT HEADER & NAVIGATION ---
+# --- NAVIGATION ---
 st.markdown('<div class="hero-banner"><h2 style="margin:0;color:#ecfdf5;">⚽ AI Football Analytics Pro</h2><div style="color:#a7f3d0;font-size:0.86rem;">Persistent Memory • Multi-Market Stats • AI Commander • Ticket Generator</div></div>', unsafe_allow_html=True)
 TABS = ["📅 By Date", "🔍 League", "🤖 AI Commander", "🎟️ Ticket Generator", "📒 Tracker"]
 url_tab = st.query_params.get("tab", "")
