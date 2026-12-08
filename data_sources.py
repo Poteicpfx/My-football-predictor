@@ -23,36 +23,21 @@ def _parse_espn(events, fb="Soccer"):
         hn, an = ht.get("displayName"), at.get("displayName")
         if not hn or not an: continue
         sti = (comp.get("status") or {}).get("type") or {}
+        is_fin = sti.get("state") == "post"
+        sh = int(float(hc.get("score") or 0)) if is_fin else None
+        sa = int(float(ac.get("score") or 0)) if is_fin else None
         o1, ox, o2, bk = extract_comp_odds(comp)
         lgl = ev.get("leagues") or []
         lgn = lgl[0].get("name") if lgl and isinstance(lgl[0], dict) else None
         lg = (ev.get("season") or {}).get("slug") or lgn or fb
-        d_wat, t_wat = to_wat(ev.get("date"))
-        out.append({
-            "EventId": str(ev.get("id") or ""),
-            "DateTime": f"{d_wat} {t_wat}".strip(), "DateWAT": d_wat, "TimeWAT": t_wat,
-            "League": lg, "Home": hn, "Away": an,
-            "LogoH": ht.get("logo", ""), "LogoA": at.get("logo", ""),
-            "Status": sti.get("shortDetail", "Scheduled"),
-            "1": o1, "X": ox, "2": o2, "Bookie": bk,
-            "LeagueId": None, "IsFinished": sti.get("state") == "post",
-        })
+        dw, tw = to_wat(ev.get("date"))
+        out.append({"EventId": str(ev.get("id") or ""), "FixtureId": "", "DateTime": f"{dw} {tw}".strip(), "DateWAT": dw, "TimeWAT": tw, "League": lg, "Home": hn, "Away": an, "LogoH": ht.get("logo", ""), "LogoA": at.get("logo", ""), "Status": sti.get("shortDetail", "Scheduled"), "1": o1, "X": ox, "2": o2, "Bookie": bk, "LeagueId": None, "IsFinished": is_fin, "ScoreH": sh, "ScoreA": sa})
     return out
 
-def _guess_espn_slug(league_hint):
-    s = str(league_hint or "").lower()
-    mapping = [
-        ("champions league", "uefa.champions"), ("europa league", "uefa.europa"),
-        ("conference", "uefa.europa.conf"), ("nations league", "uefa.nations"),
-        ("copa del rey", "esp.copa_del_rey"), ("dfb", "ger.dfb_pokal"),
-        ("premier league", "eng.1"), ("english-premier", "eng.1"),
-        ("championship", "eng.2"), ("laliga", "esp.1"), ("la liga", "esp.1"),
-        ("bundesliga", "ger.1"), ("serie a", "ita.1"), ("ligue 1", "fra.1"),
-        ("eredivisie", "ned.1"), ("primeira", "por.1"), ("liga portugal", "por.1"),
-        ("world cup", "fifa.world"), ("afcon", "caf.nations"),
-    ]
-    for kw, slug in mapping:
-        if kw in s: return slug
+def _guess_espn_slug(hint):
+    s = str(hint or "").lower()
+    for kw, sl in [("champions league","uefa.champions"),("europa league","uefa.europa"),("conference","uefa.europa.conf"),("nations league","uefa.nations"),("copa del rey","esp.copa_del_rey"),("dfb","ger.dfb_pokal"),("premier league","eng.1"),("english-premier","eng.1"),("championship","eng.2"),("laliga","esp.1"),("la liga","esp.1"),("bundesliga","ger.1"),("serie a","ita.1"),("ligue 1","fra.1"),("eredivisie","ned.1"),("primeira","por.1"),("liga portugal","por.1"),("world cup","fifa.world"),("afcon","caf.nations")]:
+        if kw in s: return sl
     return ""
 
 @st.cache_data(ttl=1800, show_spinner=False)
@@ -60,78 +45,80 @@ def _fetch_espn_news(slug):
     try:
         r = requests.get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/news?limit=25", timeout=10)
         return r.json().get("articles", []) if r.status_code == 200 else []
-    except Exception:
-        return []
+    except Exception: return []
 
 @st.cache_data(ttl=600, show_spinner=False)
-def _fetch_espn_summary(slug, event_id):
+def _fetch_espn_summary(slug, eid):
     try:
-        r = requests.get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/summary?event={event_id}", timeout=10)
+        r = requests.get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/summary?event={eid}", timeout=10)
         return r.json() if r.status_code == 200 else {}
-    except Exception:
-        return {}
+    except Exception: return {}
 
-def load_team_news_and_lineup(home, away, league_hint="", event_id=""):
-    slug = _guess_espn_slug(league_hint)
+@st.cache_data(ttl=1800, show_spinner=False)
+def load_apifootball_injuries(fid, af_key):
+    if not fid or not str(af_key).strip(): return []
+    try:
+        r = requests.get("https://v3.football.api-sports.io/injuries", params={"fixture": fid}, headers={"x-apisports-key": af_key.strip()}, timeout=10)
+        if r.status_code != 200: return []
+        out = []
+        for item in (r.json().get("response") or [])[:8]:
+            pl = (item.get("player") or {}).get("name", "Player")
+            tm = (item.get("team") or {}).get("name", "")
+            rsn = (item.get("player") or {}).get("reason", "Out")
+            out.append(f"{tm}: {pl} ({rsn})")
+        return out
+    except Exception: return []
+
+def load_team_news_and_lineup(home, away, hint="", eid="", fid="", af_key=""):
     info = {"headlines": [], "lineups": [], "injuries": []}
-    if not slug:
-        return info
-
-    stop = {"fc", "cf", "sc", "ac", "afc", "club", "city", "united", "real", "sporting", "athletic"}
-    words = set()
-    for tm in (home, away):
-        for w in norm_t(tm).split():
-            if len(w) >= 4 and w not in stop: words.add(w)
-
-    inj_kw = ("injur", "out", "doubt", "suspend", "ban", "miss", "return", "fit", "lineup", "start", "xi", "blow")
+    if fid and af_key:
+        info["injuries"].extend(load_apifootball_injuries(fid, af_key))
+    slug = _guess_espn_slug(hint)
+    if not slug: return info
+    stop = {"fc","cf","sc","ac","afc","club","city","united","real","sporting","athletic"}
+    words = {w for tm in (home, away) for w in norm_t(tm).split() if len(w) >= 4 and w not in stop}
+    inj_kw = ("injur","out","doubt","suspend","ban","miss","return","fit","lineup","start","xi","blow")
     scored = []
     for art in _fetch_espn_news(slug):
-        hl = str(art.get("headline") or "")
-        desc = str(art.get("description") or "")
+        hl, desc = str(art.get("headline") or ""), str(art.get("description") or "")
         txt = (hl + " " + desc).lower()
         if any(w in txt for w in words):
-            prio = 1 if any(k in txt for k in inj_kw) else 0
-            scored.append((prio, hl))
+            scored.append((1 if any(k in txt for k in inj_kw) else 0, hl))
     scored.sort(key=lambda x: x[0], reverse=True)
     info["headlines"] = [h for _, h in scored[:4]]
-
-    if event_id:
-        summ = _fetch_espn_summary(slug, event_id)
+    if eid:
+        summ = _fetch_espn_summary(slug, eid)
         for ros in summ.get("rosters") or []:
-            tname = (ros.get("team") or {}).get("displayName", "Team")
-            form_t = ros.get("formation", "")
-            starters = [((p.get("athlete") or {}).get("displayName", "")) for p in (ros.get("roster") or []) if p.get("starter")]
-            starters = [x for x in starters if x]
-            if starters:
-                f_lbl = f" ({form_t})" if form_t else ""
-                info["lineups"].append(f"{tname}{f_lbl}: {', '.join(starters[:11])}")
+            tn, fm = (ros.get("team") or {}).get("displayName", "Team"), ros.get("formation", "")
+            st_p = [((p.get("athlete") or {}).get("displayName", "")) for p in (ros.get("roster") or []) if p.get("starter")]
+            st_p = [x for x in st_p if x]
+            if st_p: info["lineups"].append(f"{tn} ({fm}): {', '.join(st_p[:11])}")
         for inj in summ.get("injuries") or []:
-            tname = (inj.get("team") or {}).get("displayName", "Team")
-            items = [f"{(x.get('athlete') or {}).get('displayName','Player')} ({x.get('status','Out')})" for x in (inj.get("injuries") or [])[:5]]
-            if items:
-                info["injuries"].append(f"{tname}: {', '.join(items)}")
+            tn = (inj.get("team") or {}).get("displayName", "Team")
+            its = [f"{(x.get('athlete') or {}).get('displayName','Player')} ({x.get('status','Out')})" for x in (inj.get("injuries") or [])[:5]]
+            if its: info["injuries"].append(f"{tn}: {', '.join(its)}")
     return info
 
 @st.cache_data(ttl=900, show_spinner=False)
 def load_espn_by_date(date_str):
-    last_err = ""
+    lerr = ""
     for host in ["site.api.espn.com", "site.web.api.espn.com"]:
         try:
             r = requests.get(f"https://{host}/apis/site/v2/sports/soccer/all/scoreboard?dates={date_str}", timeout=15)
             if r.status_code == 200:
-                games = _parse_espn(r.json().get("events", []))
-                if games: return games, ""
-            else: last_err = f"HTTP {r.status_code}"
-        except Exception as e: last_err = str(e)
-    games, seen = [], set()
-    for name, slug in list(SCAN_LEAGUES.items()) + [("World Cup", "fifa.world"), ("AFCON", "caf.nations")]:
+                gms = _parse_espn(r.json().get("events", []))
+                if gms: return gms, ""
+            else: lerr = f"HTTP {r.status_code}"
+        except Exception as e: lerr = str(e)
+    gms, seen = [], set()
+    for nm, sl in list(SCAN_LEAGUES.items()) + [("World Cup", "fifa.world"), ("AFCON", "caf.nations")]:
         try:
-            r = requests.get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={date_str}", timeout=8)
+            r = requests.get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{sl}/scoreboard?dates={date_str}", timeout=8)
             if r.status_code == 200:
-                for g in _parse_espn(r.json().get("events", []), name):
-                    if (g["Home"], g["Away"]) not in seen: seen.add((g["Home"], g["Away"])); games.append(g)
+                for g in _parse_espn(r.json().get("events", []), nm):
+                    if (g["Home"], g["Away"]) not in seen: seen.add((g["Home"], g["Away"])); gms.append(g)
         except Exception: pass
-    return (games, "") if games else ([], f"No ESPN fixtures found for {date_str} ({last_err or 'off-day'}).")
+    return (gms, "") if gms else ([], f"No ESPN fixtures for {date_str} ({lerr or 'off-day'}).")
 
 @st.cache_data(ttl=1800)
 def load_espn(slug):
@@ -151,13 +138,13 @@ def load_espn(slug):
                 if not hc or not ac: continue
                 hn, an = (hc.get("team") or {}).get("displayName"), (ac.get("team") or {}).get("displayName")
                 if not hn or not an: continue
-                d_wat, _ = to_wat(ev.get("date"))
+                dw, _ = to_wat(ev.get("date"))
                 st_s = ((comp.get("status") or {}).get("type") or {}).get("state", "")
                 if st_s == "post":
-                    try: fin.append({"Date": d_wat, "HomeTeam": hn, "AwayTeam": an, "FTHG": int(float(hc.get("score") or 0)), "FTAG": int(float(ac.get("score") or 0))})
+                    try: fin.append({"Date": dw, "HomeTeam": hn, "AwayTeam": an, "FTHG": int(float(hc.get("score") or 0)), "FTAG": int(float(ac.get("score") or 0))})
                     except (ValueError, TypeError): pass
                 elif st_s == "pre":
-                    o1, ox, o2, bk = extract_comp_odds(comp); up[(d_wat, hn, an)] = (d_wat, hn, an, o1, ox, o2, bk)
+                    o1, ox, o2, bk = extract_comp_odds(comp); up[(dw, hn, an)] = (dw, hn, an, o1, ox, o2, bk)
         except Exception: pass
     df = pd.DataFrame(fin)
     if not df.empty: df["DateParsed"] = pd.to_datetime(df["Date"], errors="coerce"); df = df.sort_values("DateParsed").reset_index(drop=True)
@@ -165,7 +152,7 @@ def load_espn(slug):
 
 @st.cache_data(ttl=900)
 def load_goal_by_date(date_iso, key):
-    hdr = {"Authorization": f"Bearer {key.strip()}"}; items, err = [], ""
+    hdr, items, err = {"Authorization": f"Bearer {key.strip()}"}, [], ""
     for off in [0, 100, 200, 300]:
         try:
             r = requests.get(f"https://api.goal-api.com/v1/fixtures/date/{date_iso}", params={"limit": 100, "offset": off}, headers=hdr, timeout=15)
@@ -181,15 +168,48 @@ def load_goal_by_date(date_iso, key):
         if not h or not a: continue
         per, stt = str(m.get("matchPeriod") or "").upper(), str(m.get("matchStatus") or "").upper()
         is_fin = per == "FINISHED" or stt in ("FINISHED", "FT", "AET", "PEN", "AFTER PEN.", "PLAYED")
-        d_wat, t_wat = to_wat(m.get("kickoffUtc") or date_iso)
-        games.append({
-            "EventId": "", "DateTime": f"{d_wat} {t_wat}".strip(), "DateWAT": d_wat, "TimeWAT": t_wat,
-            "League": (m.get("league") or {}).get("name") or m.get("leagueName") or "League",
-            "Home": h, "Away": a, "LogoH": ht.get("logo") or "", "LogoA": at.get("logo") or "",
-            "Status": m.get("matchStatus") or "Scheduled", "1": None, "X": None, "2": None, "Bookie": "",
-            "LeagueId": (m.get("league") or {}).get("id") or m.get("leagueId"), "IsFinished": is_fin,
-        })
+        hs = m.get("homeScore") if m.get("homeScore") is not None else m.get("homeTeamScore")
+        as_ = m.get("awayScore") if m.get("awayScore") is not None else m.get("awayTeamScore")
+        sh = int(float(hs)) if (is_fin and hs is not None) else None
+        sa = int(float(as_)) if (is_fin and as_ is not None) else None
+        dw, tw = to_wat(m.get("kickoffUtc") or date_iso)
+        games.append({"EventId": "", "FixtureId": "", "DateTime": f"{dw} {tw}".strip(), "DateWAT": dw, "TimeWAT": tw, "League": (m.get("league") or {}).get("name") or m.get("leagueName") or "League", "Home": h, "Away": a, "LogoH": ht.get("logo") or "", "LogoA": at.get("logo") or "", "Status": m.get("matchStatus") or "Scheduled", "1": None, "X": None, "2": None, "Bookie": "", "LeagueId": (m.get("league") or {}).get("id") or m.get("leagueId"), "IsFinished": is_fin, "ScoreH": sh, "ScoreA": sa})
     return games, ("" if items or not err else err)
+
+@st.cache_data(ttl=900)
+def load_apifootball_by_date(date_iso, af_key):
+    if not str(af_key).strip(): return [], "Enter API-Football key in Settings/Secrets."
+    try:
+        r = requests.get("https://v3.football.api-sports.io/fixtures", params={"date": date_iso}, headers={"x-apisports-key": af_key.strip()}, timeout=15)
+        if r.status_code != 200: return [], f"API-Football HTTP {r.status_code}"
+        games = []
+        for x in (r.json().get("response") or [])[:150]:
+            fx, lg, tm, gl = x.get("fixture") or {}, x.get("league") or {}, x.get("teams") or {}, x.get("goals") or {}
+            ht, at = tm.get("home") or {}, tm.get("away") or {}
+            h, a = ht.get("name"), at.get("name")
+            if not h or not a: continue
+            stt = str((fx.get("status") or {}).get("short") or "")
+            is_fin = stt in ("FT", "AET", "PEN")
+            dw, tw = to_wat(fx.get("date"))
+            games.append({"EventId": "", "FixtureId": fx.get("id") or "", "DateTime": f"{dw} {tw}".strip(), "DateWAT": dw, "TimeWAT": tw, "League": f"{lg.get('country','')} - {lg.get('name','League')}".strip(" -"), "Home": h, "Away": a, "LogoH": ht.get("logo") or "", "LogoA": at.get("logo") or "", "Status": stt or "NS", "1": None, "X": None, "2": None, "Bookie": "", "LeagueId": None, "IsFinished": is_fin, "ScoreH": gl.get("home"), "ScoreA": gl.get("away")})
+        return games, ""
+    except Exception as e: return [], str(e)
+
+def fetch_finished_scores_map(dates_list, gkey="", af_key=""):
+    scores = {}
+    for dt in list(set(dates_list))[:5]:
+        if not dt: continue
+        gms, _ = load_espn_by_date(dt.replace("-", ""))
+        if gkey:
+            gg, _ = load_goal_by_date(dt, gkey)
+            gms.extend(gg)
+        if af_key:
+            ag, _ = load_apifootball_by_date(dt, af_key)
+            gms.extend(ag)
+        for g in gms:
+            if g.get("IsFinished") and g.get("ScoreH") is not None and g.get("ScoreA") is not None:
+                scores[(norm_t(g["Home"]), norm_t(g["Away"]))] = (int(g["ScoreH"]), int(g["ScoreA"]))
+    return scores
 
 @st.cache_data(ttl=3600)
 def load_goal_results_fast(lid, key):
@@ -254,7 +274,7 @@ def load_goal_fixtures(lid, key):
     for m in items:
         h, a = (m.get("homeTeam") or {}).get("name") or m.get("homeTeamName"), (m.get("awayTeam") or {}).get("name") or m.get("awayTeamName")
         if not h or not a: continue
-        d_wat, _ = to_wat(m.get("kickoffUtc") or m.get("matchDate"))
+        dw, _ = to_wat(m.get("kickoffUtc") or m.get("matchDate"))
         hs = m.get("homeScore") if m.get("homeScore") is not None else m.get("homeTeamScore")
         as_ = m.get("awayScore") if m.get("awayScore") is not None else m.get("awayTeamScore")
         per, stt = str(m.get("matchPeriod") or "").upper(), str(m.get("matchStatus") or "").upper()
@@ -262,9 +282,9 @@ def load_goal_fixtures(lid, key):
         isu = per in ("NOT_STARTED","SCHEDULED") or stt in ("SCHEDULED","NOT_STARTED","NS","TIMED","UPCOMING","")
         if hs is not None and as_ is not None and (isf or (not isu and per != "NOT_STARTED")):
             try:
-                if (d_wat, h, a) not in sf: sf.add((d_wat, h, a)); fin.append({"Date":d_wat,"HomeTeam":h,"AwayTeam":a,"FTHG":int(float(hs)),"FTAG":int(float(as_))})
+                if (dw, h, a) not in sf: sf.add((dw, h, a)); fin.append({"Date":dw,"HomeTeam":h,"AwayTeam":a,"FTHG":int(float(hs)),"FTAG":int(float(as_))})
             except (ValueError, TypeError): pass
-        elif not isf and (d_wat, h, a) not in su: su.add((d_wat, h, a)); up.append((d_wat, h, a, None, None, None, ""))
+        elif not isf and (dw, h, a) not in su: su.add((dw, h, a)); up.append((dw, h, a, None, None, None, ""))
     df = pd.DataFrame(fin)
     if not df.empty: df["DateParsed"] = pd.to_datetime(df["Date"], errors="coerce"); df = df.sort_values("DateParsed").reset_index(drop=True)
     return df, sorted(up, key=lambda x: x[0])[:40], ("" if ok else lerr)
