@@ -105,7 +105,7 @@ ai_key = st.sidebar.text_input("Free AI Key", value=sec_ai, type="password") if 
 odds_events, odds_dict, odds_err = pr.load_the_odds_api(okey)
 
 # --- NAVIGATION ---
-st.markdown('<div class="hero-banner"><h2 style="margin:0;color:#ecfdf5;">⚽ AI Football Analytics Pro</h2><div style="color:#a7f3d0;font-size:0.86rem;">Persistent Memory • Multi-Market Stats • AI Commander • Ticket Generator</div></div>', unsafe_allow_html=True)
+st.markdown('<div class="hero-banner"><h2 style="margin:0;color:#ecfdf5;">⚽ AI Football Analytics Pro</h2><div style="color:#a7f3d0;font-size:0.86rem;">1H Goals & Corners • Multi-Market Stats • AI Commander • Ticket Generator</div></div>', unsafe_allow_html=True)
 TABS = ["📅 By Date", "🔍 League", "🤖 AI Commander", "🎟️ Ticket Generator", "📒 Tracker"]
 url_tab = st.query_params.get("tab", "")
 def_tab = url_tab if url_tab in TABS else prefs.get("active_tab", TABS[0])
@@ -256,17 +256,23 @@ elif active_tab == "🤖 AI Commander":
             picked_dlgs = st.multiselect("Filter Leagues (blank = top 20)", av_lgs, key="cmd_dlgs")
         elif ai_mode.startswith("🌍"):
             picked_lgs = st.multiselect("Choose Leagues", list(pr.SCAN_LEAGUES.keys()), default=["🇬🇧 Premier League","🇪🇸 La Liga","🏆 UEFA Champions League","🟠 UEFA Europa League"])
-        cc1 = st.columns(4); cc2 = st.columns(4); qcmd = None
+        
+        # 1-Click Action Buttons including dedicated 1H Goals & 1H Corners
+        cc1 = st.columns(5); cc2 = st.columns(5); qcmd = None
         if cc1[0].button("🎯 10 Safest", use_container_width=True): qcmd = "Give me the 10 safest predictions for today's matches."
-        if cc1[1].button("⚽ Over 1.5", use_container_width=True): qcmd = "Find games likely to produce Over 1.5 goals."
-        if cc1[2].button("🔥 Over 2.5", use_container_width=True): qcmd = "Find games likely to produce Over 2.5 goals."
-        if cc1[3].button("🚩 Corners 8.5", use_container_width=True): qcmd = "Give me the strongest Over 8.5 corner predictions today."
-        if cc2[0].button("💎 BTTS (GG)", use_container_width=True): qcmd = "Find matches with high chances of BTTS."
-        if cc2[1].button("🏆 5 Straight Wins", use_container_width=True): qcmd = "Give me 5 strong home or away straight wins."
-        if cc2[2].button("🎲 10 Risky", use_container_width=True): qcmd = "Generate 10 risky selections with attractive odds."
-        if cc2[3].button("📊 15 Strongest", use_container_width=True): qcmd = "Give me 15 matches with the strongest statistical predictions."
+        if cc1[1].button("⚽ 1H Ov 0.5", use_container_width=True): qcmd = "Find games likely to produce 1st half goals over 0.5."
+        if cc1[2].button("🚩 1H Corners", use_container_width=True): qcmd = "Give me the strongest 1st half corner predictions today."
+        if cc1[3].button("⚽ Over 1.5", use_container_width=True): qcmd = "Find games likely to produce Over 1.5 goals."
+        if cc1[4].button("🔥 Over 2.5", use_container_width=True): qcmd = "Find games likely to produce Over 2.5 goals."
+
+        if cc2[0].button("🚩 Corners 8.5", use_container_width=True): qcmd = "Give me the strongest Over 8.5 corner predictions today."
+        if cc2[1].button("💎 BTTS (GG)", use_container_width=True): qcmd = "Find matches with high chances of BTTS."
+        if cc2[2].button("🏆 5 Straight Wins", use_container_width=True): qcmd = "Give me 5 strong home or away straight wins."
+        if cc2[3].button("🎲 10 Risky", use_container_width=True): qcmd = "Generate 10 risky selections with attractive odds."
+        if cc2[4].button("📊 15 Strongest", use_container_width=True): qcmd = "Give me 15 matches with the strongest statistical predictions."
+
         with st.form("ai_cmd_form", clear_on_submit=False):
-            tcmd = st.text_input("Ask Your Personal AI Analyst:", placeholder="e.g. Analyse all today's Champions League games")
+            tcmd = st.text_input("Ask Your Personal AI Analyst:", placeholder="e.g. Find matches with high chances of 1H goals or 1H corners")
             csub = st.form_submit_button("Run AI Analysis 🚀")
         cmd_txt = qcmd if qcmd else (tcmd.strip() if csub and tcmd.strip() else None)
         if cmd_txt:
@@ -281,9 +287,18 @@ elif active_tab == "🤖 AI Commander":
                 pr.save_state("cmd_result", st.session_state.cmd_result)
         if st.session_state.cmd_result: st.markdown(f'<div class="glass-card">{st.session_state.cmd_result}</div>', unsafe_allow_html=True)
         if st.session_state.cmd_games:
-            cat_view = st.selectbox("Browse Predictions by Category", ["All Reliable Picks", "Top Predictions (75%+)", "Over 1.5 Goals", "Over 2.5 Goals", "Corners Over 8.5", "Straight Wins", "BTTS (GG)", "Risky (<65%)"])
+            cat_view = st.selectbox(
+                "Browse Predictions by Category",
+                [
+                    "All Reliable Picks", "Top Predictions (75%+)", "1H Over 0.5 Goals",
+                    "1H Corners Over 3.5", "Over 1.5 Goals", "Over 2.5 Goals",
+                    "Corners Over 8.5", "Straight Wins", "BTTS (GG)", "Risky (<65%)"
+                ]
+            )
             gpool = st.session_state.cmd_games
             if cat_view == "Top Predictions (75%+)": view_l = [g for g in gpool if g.get("Reliable") and g.get("SafeProb",0) >= 0.75]
+            elif cat_view == "1H Over 0.5 Goals": view_l = sorted([g for g in gpool if g.get("Reliable") and "1H Over 0.5" in g.get("_mkts",{})], key=lambda x: x["_mkts"]["1H Over 0.5"], reverse=True)[:15]
+            elif cat_view == "1H Corners Over 3.5": view_l = sorted([g for g in gpool if "1H Corners Over 3.5" in g.get("_mkts",{})], key=lambda x: x["_mkts"]["1H Corners Over 3.5"], reverse=True)[:15]
             elif cat_view == "Over 1.5 Goals": view_l = sorted([g for g in gpool if g.get("Reliable")], key=lambda x: x["_mkts"].get("Over 1.5",0), reverse=True)[:15]
             elif cat_view == "Over 2.5 Goals": view_l = sorted([g for g in gpool if g.get("Reliable")], key=lambda x: x["_mkts"].get("Over 2.5",0), reverse=True)[:15]
             elif cat_view == "Corners Over 8.5": view_l = sorted([g for g in gpool if "Corners Over 8.5" in g.get("_mkts",{})], key=lambda x: x["_mkts"]["Corners Over 8.5"], reverse=True)[:15]
@@ -302,7 +317,7 @@ elif active_tab == "🤖 AI Commander":
             st.success(f"**Active:** {res_lm['Match']} ({lm['lg']}) | Tip: `{res_lm['Tip']}` ({res_lm['Prob']}%)")
             ctx = pr.build_ctx(res_lm, pr.get_h2h(df_lm, lm["home"], lm["away"]), lm["lg"], news_lm)
             with st.form("ai_form", clear_on_submit=True):
-                tq = st.text_input("Ask AI:", placeholder="Ask about markets, 1H goals, corners, or risks...")
+                tq = st.text_input("Ask AI:", placeholder="Ask about 1H goals, 1H corners, full-time markets, or risks...")
                 sub = st.form_submit_button("Ask AI 🚀")
             if sub and tq.strip():
                 st.session_state.ai_messages.append({"role":"user","content":tq.strip()})
