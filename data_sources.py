@@ -29,6 +29,7 @@ def _parse_espn(events, fb="Soccer"):
         lg = (ev.get("season") or {}).get("slug") or lgn or fb
         d_wat, t_wat = to_wat(ev.get("date"))
         out.append({
+            "EventId": str(ev.get("id") or ""),
             "DateTime": f"{d_wat} {t_wat}".strip(), "DateWAT": d_wat, "TimeWAT": t_wat,
             "League": lg, "Home": hn, "Away": an,
             "LogoH": ht.get("logo", ""), "LogoA": at.get("logo", ""),
@@ -37,6 +38,79 @@ def _parse_espn(events, fb="Soccer"):
             "LeagueId": None, "IsFinished": sti.get("state") == "post",
         })
     return out
+
+def _guess_espn_slug(league_hint):
+    s = str(league_hint or "").lower()
+    mapping = [
+        ("champions league", "uefa.champions"), ("europa league", "uefa.europa"),
+        ("conference", "uefa.europa.conf"), ("nations league", "uefa.nations"),
+        ("copa del rey", "esp.copa_del_rey"), ("dfb", "ger.dfb_pokal"),
+        ("premier league", "eng.1"), ("english-premier", "eng.1"),
+        ("championship", "eng.2"), ("laliga", "esp.1"), ("la liga", "esp.1"),
+        ("bundesliga", "ger.1"), ("serie a", "ita.1"), ("ligue 1", "fra.1"),
+        ("eredivisie", "ned.1"), ("primeira", "por.1"), ("liga portugal", "por.1"),
+        ("world cup", "fifa.world"), ("afcon", "caf.nations"),
+    ]
+    for kw, slug in mapping:
+        if kw in s: return slug
+    return ""
+
+@st.cache_data(ttl=1800, show_spinner=False)
+def _fetch_espn_news(slug):
+    try:
+        r = requests.get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/news?limit=25", timeout=10)
+        return r.json().get("articles", []) if r.status_code == 200 else []
+    except Exception:
+        return []
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _fetch_espn_summary(slug, event_id):
+    try:
+        r = requests.get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/summary?event={event_id}", timeout=10)
+        return r.json() if r.status_code == 200 else {}
+    except Exception:
+        return {}
+
+def load_team_news_and_lineup(home, away, league_hint="", event_id=""):
+    slug = _guess_espn_slug(league_hint)
+    info = {"headlines": [], "lineups": [], "injuries": []}
+    if not slug:
+        return info
+
+    stop = {"fc", "cf", "sc", "ac", "afc", "club", "city", "united", "real", "sporting", "athletic"}
+    words = set()
+    for tm in (home, away):
+        for w in norm_t(tm).split():
+            if len(w) >= 4 and w not in stop: words.add(w)
+
+    inj_kw = ("injur", "out", "doubt", "suspend", "ban", "miss", "return", "fit", "lineup", "start", "xi", "blow")
+    scored = []
+    for art in _fetch_espn_news(slug):
+        hl = str(art.get("headline") or "")
+        desc = str(art.get("description") or "")
+        txt = (hl + " " + desc).lower()
+        if any(w in txt for w in words):
+            prio = 1 if any(k in txt for k in inj_kw) else 0
+            scored.append((prio, hl))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    info["headlines"] = [h for _, h in scored[:4]]
+
+    if event_id:
+        summ = _fetch_espn_summary(slug, event_id)
+        for ros in summ.get("rosters") or []:
+            tname = (ros.get("team") or {}).get("displayName", "Team")
+            form_t = ros.get("formation", "")
+            starters = [((p.get("athlete") or {}).get("displayName", "")) for p in (ros.get("roster") or []) if p.get("starter")]
+            starters = [x for x in starters if x]
+            if starters:
+                f_lbl = f" ({form_t})" if form_t else ""
+                info["lineups"].append(f"{tname}{f_lbl}: {', '.join(starters[:11])}")
+        for inj in summ.get("injuries") or []:
+            tname = (inj.get("team") or {}).get("displayName", "Team")
+            items = [f"{(x.get('athlete') or {}).get('displayName','Player')} ({x.get('status','Out')})" for x in (inj.get("injuries") or [])[:5]]
+            if items:
+                info["injuries"].append(f"{tname}: {', '.join(items)}")
+    return info
 
 @st.cache_data(ttl=900, show_spinner=False)
 def load_espn_by_date(date_str):
@@ -63,7 +137,7 @@ def load_espn_by_date(date_str):
 def load_espn(slug):
     base = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard"
     seen, fin, up = set(), [], {}
-    for w in [None, "202611", "202610", "202609", "202608"]:
+    for w in [None, "202612", "202611", "202610", "202609"]:
         try:
             r = requests.get(base if w is None else f"{base}?dates={w}", timeout=12)
             if r.status_code != 200: continue
@@ -109,13 +183,10 @@ def load_goal_by_date(date_iso, key):
         is_fin = per == "FINISHED" or stt in ("FINISHED", "FT", "AET", "PEN", "AFTER PEN.", "PLAYED")
         d_wat, t_wat = to_wat(m.get("kickoffUtc") or date_iso)
         games.append({
-            "DateTime": f"{d_wat} {t_wat}".strip(), "DateWAT": d_wat, "TimeWAT": t_wat,
+            "EventId": "", "DateTime": f"{d_wat} {t_wat}".strip(), "DateWAT": d_wat, "TimeWAT": t_wat,
             "League": (m.get("league") or {}).get("name") or m.get("leagueName") or "League",
-            "Home": h, "Away": a,
-            "LogoH": ht.get("logo") or ht.get("crest") or m.get("homeTeamLogo") or "",
-            "LogoA": at.get("logo") or at.get("crest") or m.get("awayTeamLogo") or "",
-            "Status": m.get("matchStatus") or "Scheduled",
-            "1": None, "X": None, "2": None, "Bookie": "",
+            "Home": h, "Away": a, "LogoH": ht.get("logo") or "", "LogoA": at.get("logo") or "",
+            "Status": m.get("matchStatus") or "Scheduled", "1": None, "X": None, "2": None, "Bookie": "",
             "LeagueId": (m.get("league") or {}).get("id") or m.get("leagueId"), "IsFinished": is_fin,
         })
     return games, ("" if items or not err else err)
@@ -142,7 +213,9 @@ def load_goal_results_fast(lid, key):
 def load_main_csv(code):
     frames = []
     for s in ["2526", "2627"]:
-        try: frames.append(pd.read_csv(f"https://www.football-data.co.uk/mmz4281/{s}/{code}.csv", encoding="latin1").dropna(subset=["HomeTeam","AwayTeam","FTHG","FTAG"]))
+        try:
+            d = pd.read_csv(f"https://www.football-data.co.uk/mmz4281/{s}/{code}.csv", encoding="latin1").dropna(subset=["HomeTeam","AwayTeam","FTHG","FTAG"])
+            d["Season"] = s; frames.append(d)
         except Exception: pass
     if not frames: return pd.DataFrame(), [], "Could not download CSV."
     f = pd.concat(frames, ignore_index=True); f["FTHG"], f["FTAG"] = f["FTHG"].astype(int), f["FTAG"].astype(int); f["DateParsed"] = pd.to_datetime(f["Date"], dayfirst=True, errors="coerce")
