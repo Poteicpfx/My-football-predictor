@@ -11,7 +11,7 @@ st.markdown("""<style>
 .block-container{max-width:100%;overflow-x:hidden;}
 [data-testid="stHeader"]{background:rgba(4,13,10,0.55);backdrop-filter:blur(8px);}
 [data-testid="stSidebar"]{background:linear-gradient(180deg,#06131a 0%,#081c18 100%);border-right:1px solid rgba(16,185,129,0.25);}
-.hero-banner{background:linear-gradient(120deg,rgba(16,185,129,0.20),rgba(15,23,42,0.85));border:1px solid rgba(52,211,153,0.35);border-radius:14px;padding:12px 16px;margin-bottom:12px;}
+.hero-banner{background:linear-gradient(120deg,rgba(16,185,129,0.20),rgba(15,23,42,0.85));border:1px solid rgba(52,211,153,0.35);border-radius:14px;padding:12px 16px;margin-bottom:10px;}
 .glass-card{background:rgba(10,22,30,0.85);border:1px solid rgba(52,211,153,0.28);border-radius:12px;padding:12px 15px;margin-bottom:10px;width:100%;box-sizing:border-box;overflow-wrap:break-word;}
 .mcard{background:rgba(10,22,30,0.88);border:1px solid rgba(52,211,153,0.26);border-left:4px solid #10b981;border-radius:12px;padding:10px 13px;margin-bottom:9px;width:100%;box-sizing:border-box;overflow-wrap:break-word;}
 .mmeta{font-size:0.76rem;color:#94a3b8;margin-bottom:3px;}
@@ -24,15 +24,29 @@ st.markdown("""<style>
 .p-muted{background:rgba(148,163,184,0.14);color:#cbd5e1;border-radius:999px;padding:2px 9px;font-size:0.75rem;}
 [data-testid="stMetric"]{background:rgba(12,27,36,0.85);border:1px solid rgba(52,211,153,0.25);border-radius:10px;padding:8px 10px;}
 .stButton>button{background:linear-gradient(90deg,#059669,#10b981);color:#fff;border:none;border-radius:8px;font-weight:700;}
+div[data-testid="stRadio"]>div[role="radiogroup"]{gap:6px;flex-wrap:wrap;}
 </style>""", unsafe_allow_html=True)
 
 pr.init_db()
 prefs = pr.load_state("prefs", {})
 if "daily_list" not in st.session_state: st.session_state.daily_list = pr.load_state("daily_list", [])
 if "ai_messages" not in st.session_state: st.session_state.ai_messages = pr.load_state("ai_messages", [])
-if "cmd_result" not in st.session_state: st.session_state.cmd_result = ""
-if "cmd_games" not in st.session_state: st.session_state.cmd_games = []
+if "cmd_result" not in st.session_state: st.session_state.cmd_result = pr.load_state("cmd_result", "")
+if "cmd_games" not in st.session_state: st.session_state.cmd_games = pr.load_state("cmd_games", [])
 
+def _safe_news(h, a, lg="", eid="", fid="", afk=""):
+    fn = getattr(pr, "load_team_news_and_lineup", None)
+    return fn(h, a, lg, eid, fid, afk) if fn else {"headlines": [], "lineups": [], "injuries": []}
+
+def _show_news_box(news):
+    if news["injuries"] or news["lineups"] or news["headlines"]:
+        pts = []
+        if news["injuries"]: pts.append("<b>🚑 Injuries:</b> " + " · ".join(news["injuries"]))
+        if news["lineups"]: pts.append("<b>📋 Lineups:</b> " + " · ".join(news["lineups"]))
+        if news["headlines"]: pts.append("<b>📰 Team News:</b> " + " · ".join(news["headlines"]))
+        st.markdown('<div class="glass-card">' + "<br>".join(pts) + '</div>', unsafe_allow_html=True)
+
+# --- SIDEBAR ---
 st.sidebar.header("🔑 API Keys (Secrets)")
 gkey = st.sidebar.text_input("GOAL API Key", value=pr.get_secret("GOAL_API_KEY", prefs.get("gkey", "")), type="password")
 okey = st.sidebar.text_input("The Odds API Key", value=pr.get_secret("ODDS_API_KEY", prefs.get("okey", "")), type="password")
@@ -80,23 +94,32 @@ sec_ai = pr.get_secret("GROQ_API_KEY") if ai_prov == "Groq (Free AI)" else (pr.g
 ai_key = st.sidebar.text_input("Free AI Key", value=sec_ai, type="password") if ai_prov != ai_provs[0] else ""
 odds_events, odds_dict, odds_err = pr.load_the_odds_api(okey)
 
-st.markdown('<div class="hero-banner"><h2 style="margin:0;color:#ecfdf5;">⚽ AI Football Analytics Pro</h2><div style="color:#a7f3d0;font-size:0.88rem;">Multi-Market Stats • Team News & Lineups • AI Commander • Ticket Generator • Performance</div></div>', unsafe_allow_html=True)
-tab_date, tab_board, tab_ai, tab_daily, tab_track = st.tabs(["📅 By Date", "🔍 League", "🤖 AI Commander", "🎟️ Ticket Generator", "📒 Tracker"])
-cur_res, cur_h2h, cur_comp, cur_news = None, pd.DataFrame(), selected_comp, None
+# --- PERSISTENT HEADER & NAVIGATION ---
+st.markdown('<div class="hero-banner"><h2 style="margin:0;color:#ecfdf5;">⚽ AI Football Analytics Pro</h2><div style="color:#a7f3d0;font-size:0.86rem;">Persistent Memory • Multi-Market Stats • AI Commander • Ticket Generator</div></div>', unsafe_allow_html=True)
+TABS = ["📅 By Date", "🔍 League", "🤖 AI Commander", "🎟️ Ticket Generator", "📒 Tracker"]
+url_tab = st.query_params.get("tab", "")
+def_tab = url_tab if url_tab in TABS else prefs.get("active_tab", TABS[0])
+if def_tab not in TABS: def_tab = TABS[0]
+active_tab = st.radio("Nav", TABS, index=TABS.index(def_tab), horizontal=True, label_visibility="collapsed", key="nav_radio")
+if active_tab != prefs.get("active_tab") or url_tab != active_tab:
+    prefs["active_tab"] = active_tab
+    st.query_params["tab"] = active_tab
+    pr.save_state("prefs", prefs)
+st.divider()
 
-def _show_news_box(news):
-    if news["injuries"] or news["lineups"] or news["headlines"]:
-        pts = []
-        if news["injuries"]: pts.append("<b>🚑 Injuries:</b> " + " · ".join(news["injuries"]))
-        if news["lineups"]: pts.append("<b>📋 Lineups:</b> " + " · ".join(news["lineups"]))
-        if news["headlines"]: pts.append("<b>📰 Team News:</b> " + " · ".join(news["headlines"]))
-        st.markdown('<div class="glass-card">' + "<br>".join(pts) + '</div>', unsafe_allow_html=True)
-
-with tab_date:
+if active_tab == "📅 By Date":
     dc1, dc2, dc3 = st.columns([1.2, 2, 0.8])
-    picked_date = dc1.date_input("Match Date", value=datetime.now().date())
-    date_feed = dc2.selectbox("Date Feed", ["🌍 Major Games (ESPN Free)", "🔎 All 1,000+ Leagues (GOAL API)", "⚡ Global Fixtures (API-Football)", "💎 Live Bookie Card (The Odds API)"])
+    try: def_dt = datetime.strptime(prefs.get("dt_str", ""), "%Y-%m-%d").date()
+    except Exception: def_dt = datetime.now().date()
+    picked_date = dc1.date_input("Match Date", value=def_dt)
+    feeds = ["🌍 Major Games (ESPN Free)", "🔎 All 1,000+ Leagues (GOAL API)", "⚡ Global Fixtures (API-Football)", "💎 Live Bookie Card (The Odds API)"]
+    sf = prefs.get("dt_feed", feeds[0])
+    date_feed = dc2.selectbox("Date Feed", feeds, index=feeds.index(sf) if sf in feeds else 0)
     if dc3.button("🔄 Refresh"): st.cache_data.clear(); st.rerun()
+    if picked_date.strftime("%Y-%m-%d") != prefs.get("dt_str") or date_feed != prefs.get("dt_feed"):
+        prefs["dt_str"], prefs["dt_feed"] = picked_date.strftime("%Y-%m-%d"), date_feed
+        pr.save_state("prefs", prefs)
+
     date_games, d_err = [], ""
     if date_feed.startswith("🌍"): date_games, d_err = pr.load_espn_by_date(picked_date.strftime("%Y%m%d"))
     elif date_feed.startswith("🔎"):
@@ -119,14 +142,17 @@ with tab_date:
         hide_fin = fc2.checkbox("Hide Finished", value=True, key="dt_hfin")
         filtered = [g for g in date_games if (not f_lgs or g["League"] in f_lgs) and (not hide_fin or not g.get("IsFinished"))] or date_games
         ml = ["-- Pick a Match for Deep View --"] + [f"{g['League']} | {g['Home']} vs {g['Away']}" for g in filtered]
-        cm = st.selectbox("🎯 Inspect Match", ml)
+        saved_cm = prefs.get("dt_cm", ml[0])
+        cm = st.selectbox("🎯 Inspect Match", ml, index=ml.index(saved_cm) if saved_cm in ml else 0)
+        if cm != prefs.get("dt_cm"):
+            prefs["dt_cm"] = cm; pr.save_state("prefs", prefs)
         if cm != ml[0]:
             g = filtered[ml.index(cm)-1]
             df_mh = pr.load_goal_fixtures(g["LeagueId"], gkey)[0] if (g.get("LeagueId") and gkey) else pr._match_builtin_df(g.get("League", ""))
             o1a, oxa, o2a = float(g["1"] or 1.90), float(g["X"] or 3.40), float(g["2"] or 3.90)
             rd = pr.analyze_fixture(df_mh, g["Home"], g["Away"], o1a, oxa, o2a); rwd = rd["_raw"]
-            news = pr.load_team_news_and_lineup(g["Home"], g["Away"], g["League"], g.get("EventId",""), g.get("FixtureId",""), af_key)
-            cur_res, cur_h2h, cur_comp, cur_news = rd, pr.get_h2h(df_mh, g["Home"], g["Away"]), g["League"], news
+            news = _safe_news(g["Home"], g["Away"], g["League"], g.get("EventId",""), g.get("FixtureId",""), af_key)
+            pr.save_state("last_match", {"home":g["Home"],"away":g["Away"],"lg":g["League"],"o1":o1a,"ox":oxa,"o2":o2a,"lid":g.get("LeagueId"),"eid":g.get("EventId",""),"fid":g.get("FixtureId","")})
             if rwd["h_pos"] != "Pos: N/A":
                 st.markdown(f'<div class="glass-card"><b>🏆 Standings:</b> {g["Home"]} <span class="p-green">{rwd["h_pos"]}</span> vs {g["Away"]} <span class="p-blue">{rwd["a_pos"]}</span></div>', unsafe_allow_html=True)
             _show_news_box(news)
@@ -136,7 +162,7 @@ with tab_date:
             b1, b2 = st.columns(2)
             if b1.button("🎟️ Add to Ticket Pool", key="d_add", use_container_width=True):
                 rc = {k:v for k,v in rd.items() if k!="_raw"}; rc["Competition"], rc["_mkts"] = g["League"], rwd["mkts"]
-                st.session_state.daily_list.append(rc); pr.save_state("daily_list", st.session_state.daily_list); st.success("Added!")
+                st.session_state.daily_list.append(rc); pr.save_state("daily_list", st.session_state.daily_list[:40]); st.success("Added!")
             pod = {"1":o1a,"X":oxa,"2":o2a,"1X":round(1/(1/o1a+1/oxa),2),"X2":round(1/(1/o2a+1/oxa),2)}.get(rd["Tip"], o1a)
             if b2.button("💾 Record to Tracker", key="d_save", use_container_width=True):
                 pr.save_bet(g["League"], rd["Match"], rd["Tip"], rd["Conf"], pod, float(prefs.get("stake", 1000.0)), rd["Market"], float(rd["Prob"]), str(g.get("DateWAT",""))); st.success("Recorded!")
@@ -145,11 +171,11 @@ with tab_date:
         with st.spinner("Generating predictions..."): pred_rows = pr.enrich_date_games(view_games, gkey, odds_dict, 25)
         st.markdown(sh.render_analysis_cards(pred_rows), unsafe_allow_html=True)
 
-with tab_board:
+elif active_tab == "🔍 League":
     if load_err: st.error(load_err)
     ht = (set(df_league["HomeTeam"].unique()) | set(df_league["AwayTeam"].unique())) if not df_league.empty else set()
     teams = sorted(ht | {t for item in upcoming_fixtures for t in (item[1], item[2])})
-    if not teams: st.info("Pick a league/cup in the left sidebar.")
+    if not teams: st.info("Open the sidebar (top-left arrow) to pick a league or competition.")
     else:
         st.caption(f"**{selected_comp}** · Finished: **{len(df_league)}** · Upcoming: **{len(upcoming_fixtures)}**")
         dh = teams.index(prefs["home_t"]) if prefs.get("home_t") in teams else 0
@@ -167,13 +193,13 @@ with tab_board:
         oc1, oc2, oc3, oc4 = st.columns([1,1,1,1.3])
         o1 = oc1.number_input("Odds 1", 1.01, value=float(do1), step=0.05); ox = oc2.number_input("Odds X", 1.01, value=float(dox), step=0.05); o2 = oc3.number_input("Odds 2", 1.01, value=float(do2), step=0.05)
         stake = oc4.number_input("Stake (₦)", 1.0, value=float(prefs.get("stake",1000.0)), step=100.0)
-        nprefs = {"mode":mode,"comp":selected_comp,"home_t":home_t,"away_t":away_t,"o1":o1,"ox":ox,"o2":o2,"stake":stake,"ai_prov":ai_prov,"gkey":gkey,"okey":okey,"af_key":af_key}
+        nprefs = {**prefs, "mode":mode,"comp":selected_comp,"home_t":home_t,"away_t":away_t,"o1":o1,"ox":ox,"o2":o2,"stake":stake,"ai_prov":ai_prov,"gkey":gkey,"okey":okey,"af_key":af_key}
         if mode == modes[2]: nprefs["sq"] = sq
         if nprefs != prefs: pr.save_state("prefs", nprefs)
         if home_t != away_t:
             res = pr.analyze_fixture(df_league, home_t, away_t, o1, ox, o2); raw = res["_raw"]
-            news = pr.load_team_news_and_lineup(home_t, away_t, selected_comp, "", "", af_key)
-            if cur_res is None: cur_res, cur_h2h, cur_comp, cur_news = res, pr.get_h2h(df_league, home_t, away_t), selected_comp, news
+            news = _safe_news(home_t, away_t, selected_comp, "", "", af_key)
+            pr.save_state("last_match", {"home":home_t,"away":away_t,"lg":selected_comp,"o1":o1,"ox":ox,"o2":o2,"mode":mode,"comp":selected_comp})
             if raw["h_pos"] != "Pos: N/A":
                 st.markdown(f'<div class="glass-card"><b>🏆 Standings:</b> {home_t} <span class="p-green">{raw["h_pos"]}</span> vs {away_t} <span class="p-blue">{raw["a_pos"]}</span></div>', unsafe_allow_html=True)
             _show_news_box(news)
@@ -183,7 +209,7 @@ with tab_board:
             b1, b2 = st.columns(2)
             if b1.button("🎟️ Add to Ticket Pool", use_container_width=True):
                 rc = {k:v for k,v in res.items() if k!="_raw"}; rc["Competition"], rc["_mkts"] = selected_comp, raw["mkts"]
-                st.session_state.daily_list.append(rc); pr.save_state("daily_list", st.session_state.daily_list); st.success("Added!")
+                st.session_state.daily_list.append(rc); pr.save_state("daily_list", st.session_state.daily_list[:40]); st.success("Added!")
             podds = {"1":o1,"X":ox,"2":o2,"1X":round(1/(1/o1+1/ox),2),"X2":round(1/(1/o2+1/ox),2)}.get(res["Tip"], o1)
             if b2.button("💾 Record to Tracker", use_container_width=True):
                 pr.save_bet(selected_comp, res["Match"], res["Tip"], res["Conf"], podds, stake, res["Market"], float(res["Prob"])); st.success("Recorded!")
@@ -191,8 +217,7 @@ with tab_board:
             ch.info(f"🏠 **{home_t}:** L5 `{h5['form']}` | L10 GF/GA `{h10['gf']}/{h10['ga']}` | Pwr `{h5['power']}` | Corn `{h10['c_for']}`")
             ca.info(f"✈️ **{away_t}:** L5 `{a5['form']}` | L10 GF/GA `{a10['gf']}/{a10['ga']}` | Pwr `{a5['power']}` | Corn `{a10['c_for']}`")
             with st.expander("📊 All Available Markets (Real Stats Only)"):
-                mkt_lines = [f"**{k}:** `{v*100:.1f}%`" for k, v in raw["mkts"].items()]
-                st.write(" · ".join(mkt_lines))
+                st.write(" · ".join([f"**{k}:** `{v*100:.1f}%`" for k, v in raw["mkts"].items()]))
         bt_rows = pr.backtest_league_markets(df_league)
         if bt_rows:
             with st.expander("📈 League Market Accuracy Report (Last 40 Finished Games)"):
@@ -207,12 +232,16 @@ with tab_board:
                 rows.append({"Date":dt,"Match":a["Match"],"1/X/2":f"{u1}/{ux}/{u2}" if has_o else "-","Tip":a["Tip"],"Prob":a["Prob"],"Safest":a["Safest"],"O/U 2.5":a["O/U 2.5"],"BTTS":a["BTTS"],"1H Ov 0.5":a["1H Ov 0.5"],"Corners":a["Corners"],"Risks":a["Risks"]})
             st.markdown(sh.render_analysis_cards(rows), unsafe_allow_html=True)
 
-with tab_ai:
-    ai_mode = st.radio("AI Mode", ["📅 Daily 1,000+ Leagues (GOAL API)", "🌍 Top Leagues (ESPN)", "⚡ API-Football Today", "🎯 Active Match Chat"], horizontal=True)
+elif active_tab == "🤖 AI Commander":
+    amodes = ["📅 Daily 1,000+ Leagues (GOAL API)", "🌍 Top Leagues (ESPN)", "⚡ API-Football Today", "🎯 Active Match Chat"]
+    sa = prefs.get("ai_mode", amodes[0])
+    ai_mode = st.radio("AI Mode", amodes, index=amodes.index(sa) if sa in amodes else 0, horizontal=True)
+    if ai_mode != prefs.get("ai_mode"): prefs["ai_mode"] = ai_mode; pr.save_state("prefs", prefs)
+
     if not ai_mode.startswith("🎯"):
         cmd_dt = st.date_input("Date", value=datetime.now().date(), key="cmd_dt")
         if ai_mode.startswith("📅") and gkey:
-            raw_d, derr = pr.load_goal_by_date(cmd_dt.strftime("%Y-%m-%d"), gkey)
+            raw_d, _ = pr.load_goal_by_date(cmd_dt.strftime("%Y-%m-%d"), gkey)
             av_lgs = sorted({g["League"] for g in raw_d if not g.get("IsFinished")})
             picked_dlgs = st.multiselect("Filter Leagues (blank = top 20)", av_lgs, key="cmd_dlgs")
         elif ai_mode.startswith("🌍"):
@@ -232,17 +261,15 @@ with tab_ai:
         cmd_txt = qcmd if qcmd else (tcmd.strip() if csub and tcmd.strip() else None)
         if cmd_txt:
             with st.spinner("Retrieving fixtures & running statistical models..."):
-                if ai_mode.startswith("📅"):
-                    gms, err = pr.scan_goal_date_games(cmd_dt.strftime("%Y-%m-%d"), gkey, odds_dict, picked_dlgs or None, True, 20) if gkey else ([], "Add GOAL API Key in Sidebar.")
-                elif ai_mode.startswith("🌍"):
-                    gms, err = pr.scan_selected_leagues(picked_lgs, odds_dict), ""
-                else:
-                    gms, err = pr.scan_apifootball_date_games(cmd_dt.strftime("%Y-%m-%d"), af_key, odds_dict) if af_key else ([], "Add API-Football Key in Sidebar.")
+                if ai_mode.startswith("📅"): gms, err = pr.scan_goal_date_games(cmd_dt.strftime("%Y-%m-%d"), gkey, odds_dict, picked_dlgs or None, True, 20) if gkey else ([], "Add GOAL API Key in Sidebar.")
+                elif ai_mode.startswith("🌍"): gms, err = pr.scan_selected_leagues(picked_lgs, odds_dict), ""
+                else: gms, err = pr.scan_apifootball_date_games(cmd_dt.strftime("%Y-%m-%d"), af_key, odds_dict) if af_key else ([], "Add API-Football Key in Sidebar.")
                 if err: st.error(err)
                 st.session_state.cmd_games = gms
                 st.session_state.cmd_result = pr.command_ai_multi(ai_prov, ai_key, gms, cmd_txt)
-        if st.session_state.cmd_result:
-            st.markdown(f'<div class="glass-card">{st.session_state.cmd_result}</div>', unsafe_allow_html=True)
+                pr.save_state("cmd_games", gms[:40])
+                pr.save_state("cmd_result", st.session_state.cmd_result)
+        if st.session_state.cmd_result: st.markdown(f'<div class="glass-card">{st.session_state.cmd_result}</div>', unsafe_allow_html=True)
         if st.session_state.cmd_games:
             cat_view = st.selectbox("Browse Predictions by Category", ["All Reliable Picks", "Top Predictions (75%+)", "Over 1.5 Goals", "Over 2.5 Goals", "Corners Over 8.5", "Straight Wins", "BTTS (GG)", "Risky (<65%)"])
             gpool = st.session_state.cmd_games
@@ -256,10 +283,14 @@ with tab_ai:
             else: view_l = [g for g in gpool if g.get("Reliable")][:25] or gpool[:20]
             st.markdown(sh.render_analysis_cards(view_l), unsafe_allow_html=True)
     else:
-        if cur_res is None: st.info("Select a match in **By Date** or **League** first.")
+        lm = pr.load_state("last_match", None)
+        if not lm: st.info("Select a match in **By Date** or **League** first.")
         else:
-            st.success(f"**Active:** {cur_res['Match']} ({cur_comp}) | Tip: `{cur_res['Tip']}` ({cur_res['Prob']}%)")
-            ctx = pr.build_ctx(cur_res, cur_h2h, cur_comp, cur_news)
+            df_lm = pr.load_goal_fixtures(lm["lid"], gkey)[0] if (lm.get("lid") and gkey) else (df_league if not df_league.empty else pr._match_builtin_df(lm["lg"]))
+            res_lm = pr.analyze_fixture(df_lm, lm["home"], lm["away"], lm["o1"], lm["ox"], lm["o2"])
+            news_lm = _safe_news(lm["home"], lm["away"], lm["lg"], lm.get("eid",""), lm.get("fid",""), af_key)
+            st.success(f"**Active:** {res_lm['Match']} ({lm['lg']}) | Tip: `{res_lm['Tip']}` ({res_lm['Prob']}%)")
+            ctx = pr.build_ctx(res_lm, pr.get_h2h(df_lm, lm["home"], lm["away"]), lm["lg"], news_lm)
             with st.form("ai_form", clear_on_submit=True):
                 tq = st.text_input("Ask AI:", placeholder="Ask about markets, 1H goals, corners, or risks...")
                 sub = st.form_submit_button("Ask AI 🚀")
@@ -267,14 +298,16 @@ with tab_ai:
                 st.session_state.ai_messages.append({"role":"user","content":tq.strip()})
                 with st.spinner("Analyzing..."):
                     sys_p = f"You are a professional football betting analyst. Use ONLY these stats:\n{ctx}"
-                    rep = pr.smart_advisor(cur_res, tq.strip()) if (ai_prov==ai_provs[0] or not ai_key.strip()) else pr.ask_llm(ai_prov, ai_key, sys_p, st.session_state.ai_messages[:-1], tq.strip())
+                    rep = pr.smart_advisor(res_lm, tq.strip()) if (ai_prov==ai_provs[0] or not ai_key.strip()) else pr.ask_llm(ai_prov, ai_key, sys_p, st.session_state.ai_messages[:-1], tq.strip())
                 st.session_state.ai_messages.append({"role":"assistant","content":rep}); pr.save_state("ai_messages", st.session_state.ai_messages[-20:])
             for m in reversed(st.session_state.ai_messages):
                 with st.chat_message(m["role"]): st.markdown(m["content"])
             if st.session_state.ai_messages and st.button("🧹 Clear Chat"): st.session_state.ai_messages = []; pr.save_state("ai_messages", []); st.rerun()
 
-with tab_daily:
+elif active_tab == "🎟️ Ticket Generator":
     ut.render_ticket_tab(prefs, gkey, af_key, odds_dict)
+    if st.session_state.daily_list: pr.save_state("daily_list", st.session_state.daily_list[:40])
+    if st.session_state.cmd_games: pr.save_state("cmd_games", st.session_state.cmd_games[:40])
 
-with tab_track:
+else:
     ut.render_tracker_tab(gkey, af_key)
