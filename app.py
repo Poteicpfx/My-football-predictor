@@ -19,22 +19,24 @@ html, body, [data-testid="stAppViewContainer"], section.main {
     padding-top: 1.2rem;
     padding-bottom: 12rem !important;
 }
-[data-testid="stHeader"]{background:rgba(4,13,10,0.55);backdrop-filter:blur(8px);}
-[data-testid="stSidebar"]{background:linear-gradient(180deg,#06131a 0%,#081c18 100%);border-right:1px solid rgba(16,185,129,0.25);}
-.hero-banner{background:linear-gradient(120deg,rgba(16,185,129,0.20),rgba(15,23,42,0.85));border:1px solid rgba(52,211,153,0.35);border-radius:14px;padding:12px 16px;margin-bottom:10px;}
-.glass-card{background:rgba(10,22,30,0.85);border:1px solid rgba(52,211,153,0.28);border-radius:12px;padding:12px 15px;margin-bottom:10px;width:100%;box-sizing:border-box;overflow-wrap:break-word;}
-.mcard{background:rgba(10,22,30,0.88);border:1px solid rgba(52,211,153,0.26);border-left:4px solid #10b981;border-radius:12px;padding:10px 13px;margin-bottom:9px;width:100%;box-sizing:border-box;overflow-wrap:break-word;}
-.mmeta{font-size:0.76rem;color:#94a3b8;margin-bottom:3px;}
-.mtitle{font-size:0.98rem;font-weight:700;color:#f8fafc;margin-bottom:6px;}
-.mfoot{font-size:0.80rem;color:#cbd5e1;margin-top:5px;}
-.prow{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0;}
-.p-green{background:rgba(16,185,129,0.20);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);border-radius:999px;padding:2px 9px;font-size:0.76rem;font-weight:700;}
-.p-blue{background:rgba(56,189,248,0.16);color:#7dd3fc;border:1px solid rgba(56,189,248,0.40);border-radius:999px;padding:2px 9px;font-size:0.76rem;font-weight:700;}
-.p-gold{background:rgba(245,158,11,0.18);color:#fcd34d;border:1px solid rgba(245,158,11,0.40);border-radius:999px;padding:2px 9px;font-size:0.76rem;font-weight:700;}
-.p-muted{background:rgba(148,163,184,0.14);color:#cbd5e1;border-radius:999px;padding:2px 9px;font-size:0.75rem;}
-[data-testid="stMetric"]{background:rgba(12,27,36,0.85);border:1px solid rgba(52,211,153,0.25);border-radius:10px;padding:8px 10px;}
-.stButton>button{background:linear-gradient(90deg,#059669,#10b981);color:#fff;border:none;border-radius:8px;font-weight:700;}
-div[data-testid="stRadio"]>div[role="radiogroup"]{gap:6px;flex-wrap:wrap;}
+[data-testid="stHeader"]{background:rgba(4,13,10,0.65);backdrop-filter:blur(10px);}
+[data-testid="stSidebar"]{background:linear-gradient(180deg,#06131a 0%,#081c18 100%);border-right:1px solid rgba(16,185,129,0.3);}
+.hero-banner{background:linear-gradient(120deg,rgba(16,185,129,0.22),rgba(15,23,42,0.90));border:1px solid rgba(52,211,153,0.45);border-radius:14px;padding:14px 18px;margin-bottom:12px;box-shadow:0 4px 18px rgba(0,0,0,0.35);}
+.glass-card{background:rgba(10,22,30,0.90);border:1px solid rgba(52,211,153,0.32);border-radius:12px;padding:13px 16px;margin-bottom:11px;width:100%;box-sizing:border-box;overflow-wrap:break-word;}
+.mcard{background:rgba(10,22,30,0.92);border:1px solid rgba(52,211,153,0.28);border-left:5px solid #10b981;border-radius:12px;padding:12px 15px;margin-bottom:10px;width:100%;box-sizing:border-box;overflow-wrap:break-word;box-shadow:0 3px 12px rgba(0,0,0,0.25);}
+.mmeta{font-size:0.78rem;font-weight:600;color:#94a3b8;margin-bottom:4px;letter-spacing:0.02em;}
+.mtitle{font-size:1.06rem;font-weight:800;color:#ffffff;margin-bottom:6px;letter-spacing:-0.01em;}
+.mfoot{font-size:0.83rem;color:#e2e8f0;margin-top:6px;line-height:1.4;}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:5px 0;}
+.p-green{background:rgba(16,185,129,0.22);color:#4ade80;border:1px solid rgba(16,185,129,0.55);border-radius:999px;padding:3px 11px;font-size:0.80rem;font-weight:800;letter-spacing:0.01em;}
+.p-blue{background:rgba(56,189,248,0.20);color:#38bdf8;border:1px solid rgba(56,189,248,0.50);border-radius:999px;padding:3px 11px;font-size:0.80rem;font-weight:800;}
+.p-gold{background:rgba(245,158,11,0.20);color:#fbbf24;border:1px solid rgba(245,158,11,0.50);border-radius:999px;padding:3px 11px;font-size:0.80rem;font-weight:800;}
+.p-muted{background:rgba(148,163,184,0.16);color:#cbd5e1;border-radius:999px;padding:3px 10px;font-size:0.77rem;font-weight:600;}
+[data-testid="stMetric"]{background:rgba(12,27,36,0.92);border:1px solid rgba(52,211,153,0.30);border-radius:10px;padding:10px 12px;}
+[data-testid="stMetricLabel"]{font-weight:700 !important;color:#94a3b8 !important;}
+[data-testid="stMetricValue"]{font-weight:800 !important;color:#f8fafc !important;}
+.stButton>button{background:linear-gradient(90deg,#059669,#10b981);color:#fff;border:none;border-radius:8px;font-weight:800;font-size:0.88rem;letter-spacing:0.01em;}
+div[data-testid="stRadio"]>div[role="radiogroup"]{gap:8px;flex-wrap:wrap;}
 </style>""", unsafe_allow_html=True)
 
 pr.init_db()
@@ -51,19 +53,19 @@ def _safe_news(h, a, lg="", eid="", fid="", afk=""):
 def _show_news_box(news):
     if news["injuries"] or news["lineups"] or news["headlines"]:
         pts = []
-        if news["injuries"]: pts.append("<b>🚑 Injuries:</b> " + " · ".join(news["injuries"]))
-        if news["lineups"]: pts.append("<b>📋 Lineups:</b> " + " · ".join(news["lineups"]))
-        if news["headlines"]: pts.append("<b>📰 Team News:</b> " + " · ".join(news["headlines"]))
+        if news["injuries"]: pts.append("<b>🚑 Key Injuries:</b> " + " · ".join(news["injuries"]))
+        if news["lineups"]: pts.append("<b>📋 Starting Lineups:</b> " + " · ".join(news["lineups"]))
+        if news["headlines"]: pts.append("<b>📰 Pre-Match News:</b> " + " · ".join(news["headlines"]))
         st.markdown('<div class="glass-card">' + "<br>".join(pts) + '</div>', unsafe_allow_html=True)
 
-# --- SIDEBAR ---
-st.sidebar.header("🔑 API Keys (Secrets)")
-gkey = st.sidebar.text_input("GOAL API Key", value=pr.get_secret("GOAL_API_KEY", prefs.get("gkey", "")), type="password")
-okey = st.sidebar.text_input("The Odds API Key", value=pr.get_secret("ODDS_API_KEY", prefs.get("okey", "")), type="password")
+# --- SIDEBAR SETTINGS & API KEYS ---
+st.sidebar.header("🔑 **API Connections**")
+gkey = st.sidebar.text_input("GOAL API Key (1,000+ Leagues)", value=pr.get_secret("GOAL_API_KEY", prefs.get("gkey", "")), type="password")
+okey = st.sidebar.text_input("The Odds API Key (Bookie Odds)", value=pr.get_secret("ODDS_API_KEY", prefs.get("okey", "")), type="password")
 af_key = st.sidebar.text_input("API-Football Key (Optional)", value=pr.get_secret("API_FOOTBALL_KEY", prefs.get("af_key", "")), type="password")
 
 st.sidebar.divider()
-st.sidebar.header("🌍 League Analyzer Source")
+st.sidebar.header("🌍 **League Source**")
 modes = ["🏆 UEFA, CAF, AFC, FIFA & Cups", "⚽ 30 Global Leagues", "🔎 All 1,000+ Leagues (GOAL API)"]
 sm = prefs.get("mode", modes[0])
 mode = st.sidebar.radio("Category", modes, index=modes.index(sm) if sm in modes else 0)
@@ -96,7 +98,7 @@ else:
     else: st.sidebar.info("Enter GOAL API Key above.")
 
 st.sidebar.divider()
-st.sidebar.header("🤖 AI Settings")
+st.sidebar.header("🤖 **AI Analyst Engine**")
 ai_provs = ["Built-in Smart Advisor (No Key)", "Groq (Free AI)", "Google Gemini (Free AI)"]
 sp = prefs.get("ai_prov", ai_provs[0])
 ai_prov = st.sidebar.selectbox("AI Engine", ai_provs, index=ai_provs.index(sp) if sp in ai_provs else 0)
@@ -104,8 +106,8 @@ sec_ai = pr.get_secret("GROQ_API_KEY") if ai_prov == "Groq (Free AI)" else (pr.g
 ai_key = st.sidebar.text_input("Free AI Key", value=sec_ai, type="password") if ai_prov != ai_provs[0] else ""
 odds_events, odds_dict, odds_err = pr.load_the_odds_api(okey)
 
-# --- NAVIGATION ---
-st.markdown('<div class="hero-banner"><h2 style="margin:0;color:#ecfdf5;">⚽ AI Football Analytics Pro</h2><div style="color:#a7f3d0;font-size:0.86rem;">1H Goals & Corners • Multi-Market Stats • AI Commander • Ticket Generator</div></div>', unsafe_allow_html=True)
+# --- NAVIGATION TABS ---
+st.markdown('<div class="hero-banner"><h2 style="margin:0;color:#ffffff;font-weight:800;letter-spacing:-0.01em;">⚽ AI Football Analytics Pro</h2><div style="color:#a7f3d0;font-size:0.88rem;font-weight:600;">Live Standings • 1st-Half Goals & Corners • AI Commander • Ticket Generator</div></div>', unsafe_allow_html=True)
 TABS = ["📅 By Date", "🔍 League", "🤖 AI Commander", "🎟️ Ticket Generator", "📒 Tracker"]
 url_tab = st.query_params.get("tab", "")
 def_tab = url_tab if url_tab in TABS else prefs.get("active_tab", TABS[0])
@@ -149,7 +151,7 @@ if active_tab == "📅 By Date":
     else:
         fc1, fc2 = st.columns([2.2, 1])
         f_lgs = fc1.multiselect("Filter Leagues", sorted({g["League"] for g in date_games}), key="dt_flg")
-        hide_fin = fc2.checkbox("Hide Finished", value=True, key="dt_hfin")
+        hide_fin = fc2.checkbox("Hide Finished Games", value=True, key="dt_hfin")
         filtered = [g for g in date_games if (not f_lgs or g["League"] in f_lgs) and (not hide_fin or not g.get("IsFinished"))] or date_games
         ml = ["-- Pick a Match for Deep View --"] + [f"{g['League']} | {g['Home']} vs {g['Away']}" for g in filtered]
         saved_cm = prefs.get("dt_cm", ml[0])
@@ -163,21 +165,29 @@ if active_tab == "📅 By Date":
             rd = pr.analyze_fixture(df_mh, g["Home"], g["Away"], o1a, oxa, o2a); rwd = rd["_raw"]
             news = _safe_news(g["Home"], g["Away"], g["League"], g.get("EventId",""), g.get("FixtureId",""), af_key)
             pr.save_state("last_match", {"home":g["Home"],"away":g["Away"],"lg":g["League"],"o1":o1a,"ox":oxa,"o2":o2a,"lid":g.get("LeagueId"),"eid":g.get("EventId",""),"fid":g.get("FixtureId","")})
-            if rwd["h_pos"] != "Pos: N/A":
-                st.markdown(f'<div class="glass-card"><b>🏆 Standings:</b> {g["Home"]} <span class="p-green">{rwd["h_pos"]}</span> vs {g["Away"]} <span class="p-blue">{rwd["a_pos"]}</span></div>', unsafe_allow_html=True)
+            
+            hp, ap = rwd.get("h_pos", "Pos: N/A"), rwd.get("a_pos", "Pos: N/A")
+            if hp != "Pos: N/A" and ap != "Pos: N/A":
+                st.markdown(f'<div class="glass-card"><b>🏆 League Standings:</b> <b>{g["Home"]}</b> <span class="p-green"><b>{hp}</b></span> &nbsp;vs&nbsp; <b>{g["Away"]}</b> <span class="p-blue"><b>{ap}</b></span></div>', unsafe_allow_html=True)
             _show_news_box(news)
+            
             m1,m2,m3,m4,m5 = st.columns(5)
-            m1.metric("Tip", f"{rd['Tip']} ({rd['Prob']}%)"); m2.metric("Confidence", rd["Tier"].split(" ")[0]); m3.metric("1H Ov 0.5", rd["1H Ov 0.5"]); m4.metric("Corners", rd["Corners"]); m5.metric("Odds", f"{o1a}/{oxa}/{o2a}")
-            st.markdown(f'<div class="glass-card"><b>🧠 Analysis:</b> {rwd["verdict"]}<br><b>⚠️ Risks:</b> {rd["Risks"]}</div>', unsafe_allow_html=True)
+            m1.metric("Recommended Pick", f"{rd['Tip']} ({rd['Prob']}%)")
+            m2.metric("Confidence Tier", rd["Tier"].split(" ")[0])
+            m3.metric("1st-Half Goals", rd["1H Ov 0.5"])
+            m4.metric("Corners Rating", rd["Corners"])
+            m5.metric("Bookie Odds", f"{o1a} / {oxa} / {o2a}")
+            st.markdown(f'<div class="glass-card"><b>🧠 Match Breakdown:</b> <b>{rwd["verdict"]}</b><br><b>⚠️ Key Risks:</b> <span style="color:#fca5a5;"><b>{rd["Risks"]}</b></span></div>', unsafe_allow_html=True)
             b1, b2 = st.columns(2)
             if b1.button("🎟️ Add to Ticket Pool", key="d_add", use_container_width=True):
                 rc = {k:v for k,v in rd.items() if k!="_raw"}; rc["Competition"], rc["_mkts"] = g["League"], rwd["mkts"]
-                st.session_state.daily_list.append(rc); pr.save_state("daily_list", st.session_state.daily_list[:40]); st.success("Added!")
+                st.session_state.daily_list.append(rc); pr.save_state("daily_list", st.session_state.daily_list[:40]); st.success("Added to Ticket Generator!")
             pod = {"1":o1a,"X":oxa,"2":o2a,"1X":round(1/(1/o1a+1/oxa),2),"X2":round(1/(1/o2a+1/oxa),2)}.get(rd["Tip"], o1a)
             if b2.button("💾 Record to Tracker", key="d_save", use_container_width=True):
                 pr.save_bet(g["League"], rd["Match"], rd["Tip"], rd["Conf"], pod, float(prefs.get("stake", 1000.0)), rd["Market"], float(rd["Prob"]), str(g.get("DateWAT",""))); st.success("Recorded!")
+        
         view_games = filtered[:35]
-        st.caption(f"Showing predictions for **{len(view_games)}** of **{len(filtered)}** matches")
+        st.caption(f"Displaying **{len(view_games)}** matches with live probability predictions")
         with st.spinner("Generating predictions..."): pred_rows = pr.enrich_date_games(view_games, gkey, odds_dict, 25)
         st.markdown(sh.render_analysis_cards(pred_rows), unsafe_allow_html=True)
 
@@ -185,14 +195,14 @@ elif active_tab == "🔍 League":
     if load_err: st.error(load_err)
     ht = (set(df_league["HomeTeam"].unique()) | set(df_league["AwayTeam"].unique())) if not df_league.empty else set()
     teams = sorted(ht | {t for item in upcoming_fixtures for t in (item[1], item[2])})
-    if not teams: st.info("Open the sidebar (top-left arrow) to pick a league or competition.")
+    if not teams: st.info("Pick a league or cup in the left sidebar.")
     else:
         st.caption(f"**{selected_comp}** · Finished: **{len(df_league)}** · Upcoming: **{len(upcoming_fixtures)}**")
         dh = teams.index(prefs["home_t"]) if prefs.get("home_t") in teams else 0
         da = teams.index(prefs["away_t"]) if prefs.get("away_t") in teams else min(1, len(teams)-1)
         if upcoming_fixtures:
             lbs = ["-- Manual / Saved --"] + [f"{x[0]} | {x[1]} vs {x[2]}" for x in upcoming_fixtures]
-            pk = st.selectbox("📅 Pick Match for Deep Check", lbs)
+            pk = st.selectbox("📅 Pick Upcoming Match for Deep Inspection", lbs)
             if pk != lbs[0]:
                 _, fh, fa, *_ = upcoming_fixtures[lbs.index(pk)-1]
                 if fh in teams and fa in teams: dh, da = teams.index(fh), teams.index(fa)
@@ -206,34 +216,46 @@ elif active_tab == "🔍 League":
         nprefs = {**prefs, "mode":mode,"comp":selected_comp,"home_t":home_t,"away_t":away_t,"o1":o1,"ox":ox,"o2":o2,"stake":stake,"ai_prov":ai_prov,"gkey":gkey,"okey":okey,"af_key":af_key}
         if mode == modes[2]: nprefs["sq"] = sq
         if nprefs != prefs: pr.save_state("prefs", nprefs)
+        
         if home_t != away_t:
             res = pr.analyze_fixture(df_league, home_t, away_t, o1, ox, o2); raw = res["_raw"]
             news = _safe_news(home_t, away_t, selected_comp, "", "", af_key)
             pr.save_state("last_match", {"home":home_t,"away":away_t,"lg":selected_comp,"o1":o1,"ox":ox,"o2":o2,"mode":mode,"comp":selected_comp})
-            if raw["h_pos"] != "Pos: N/A":
-                st.markdown(f'<div class="glass-card"><b>🏆 Standings:</b> {home_t} <span class="p-green">{raw["h_pos"]}</span> vs {away_t} <span class="p-blue">{raw["a_pos"]}</span></div>', unsafe_allow_html=True)
+            
+            hp, ap = raw.get("h_pos", "Pos: N/A"), raw.get("a_pos", "Pos: N/A")
+            if hp != "Pos: N/A" and ap != "Pos: N/A":
+                st.markdown(f'<div class="glass-card"><b>🏆 League Position:</b> <b>{home_t}</b> <span class="p-green"><b>{hp}</b></span> &nbsp;vs&nbsp; <b>{away_t}</b> <span class="p-blue"><b>{ap}</b></span></div>', unsafe_allow_html=True)
             _show_news_box(news)
+            
             m1,m2,m3,m4,m5 = st.columns(5)
-            m1.metric("Tip", f"{res['Tip']} ({res['Prob']}%)"); m2.metric("Confidence", res["Tier"].split(" ")[0]); m3.metric("1H Ov 0.5", res["1H Ov 0.5"]); m4.metric("Corners", res["Corners"]); m5.metric("Score", res["Score"])
-            st.markdown(f'<div class="glass-card"><b>🧠 Analysis:</b> {raw["verdict"]}<br><b>⚠️ Risks:</b> {res["Risks"]} | <b>Top Scores:</b> {", ".join(raw["top_scores"])}</div>', unsafe_allow_html=True)
+            m1.metric("Best Selection", f"{res['Tip']} ({res['Prob']}%)")
+            m2.metric("Confidence Tier", res["Tier"].split(" ")[0])
+            m3.metric("1st-Half Goals", res["1H Ov 0.5"])
+            m4.metric("Corners Rating", res["Corners"])
+            m5.metric("Exact Score", res["Score"])
+            st.markdown(f'<div class="glass-card"><b>🧠 Analysis:</b> <b>{raw["verdict"]}</b><br><b>⚠️ Key Risks:</b> <span style="color:#fca5a5;"><b>{res["Risks"]}</b></span> | <b>Top Scores:</b> <b>{", ".join(raw["top_scores"])}</b></div>', unsafe_allow_html=True)
             b1, b2 = st.columns(2)
             if b1.button("🎟️ Add to Ticket Pool", use_container_width=True):
                 rc = {k:v for k,v in res.items() if k!="_raw"}; rc["Competition"], rc["_mkts"] = selected_comp, raw["mkts"]
-                st.session_state.daily_list.append(rc); pr.save_state("daily_list", st.session_state.daily_list[:40]); st.success("Added!")
+                st.session_state.daily_list.append(rc); pr.save_state("daily_list", st.session_state.daily_list[:40]); st.success("Added to Ticket Generator!")
             podds = {"1":o1,"X":ox,"2":o2,"1X":round(1/(1/o1+1/ox),2),"X2":round(1/(1/o2+1/ox),2)}.get(res["Tip"], o1)
             if b2.button("💾 Record to Tracker", use_container_width=True):
                 pr.save_bet(selected_comp, res["Match"], res["Tip"], res["Conf"], podds, stake, res["Market"], float(res["Prob"])); st.success("Recorded!")
             ch, ca = st.columns(2); h5, a5, h10, a10 = raw["h5"], raw["a5"], raw["h10"], raw["a10"]
-            ch.info(f"🏠 **{home_t}:** L5 `{h5['form']}` | L10 GF/GA `{h10['gf']}/{h10['ga']}` | Pwr `{h5['power']}` | Corn `{h10['c_for']}`")
-            ca.info(f"✈️ **{away_t}:** L5 `{a5['form']}` | L10 GF/GA `{a10['gf']}/{a10['ga']}` | Pwr `{a5['power']}` | Corn `{a10['c_for']}`")
-            with st.expander("📊 All Available Markets (Real Stats Only)"):
+            hb = f" [{hp}]" if hp != "Pos: N/A" else ""
+            ab = f" [{ap}]" if ap != "Pos: N/A" else ""
+            ch.info(f"🏠 **{home_t}{hb}:** L5 Form `{h5['form']}` | L10 Goals `{h10['gf']}/{h10['ga']}` | Power `{h5['power']}` | Corners `{h10['c_for']}`")
+            ca.info(f"✈️ **{away_t}{ab}:** L5 Form `{a5['form']}` | L10 Goals `{a10['gf']}/{a10['ga']}` | Power `{a5['power']}` | Corners `{a10['c_for']}`")
+            with st.expander("📊 All Real-Data Markets (Probabilities)"):
                 st.write(" · ".join([f"**{k}:** `{v*100:.1f}%`" for k, v in raw["mkts"].items()]))
+        
         bt_rows = pr.backtest_league_markets(df_league)
         if bt_rows:
-            with st.expander("📈 League Market Accuracy Report (Last 40 Finished Games)"):
-                for b in bt_rows: st.write(f"**{b['Market']}:** `{b['Accuracy']}%` ({b['Won']}/{b['Tested']})")
+            with st.expander("📈 Real League Market Accuracy Report (Last 40 Finished Matches)"):
+                for b in bt_rows: st.write(f"**{b['Market']}:** **{b['Accuracy']}%** ({b['Won']}/{b['Tested']} Won)")
+        
         if upcoming_fixtures:
-            st.divider(); st.subheader("📋 Upcoming Analyzed Games")
+            st.divider(); st.subheader("📋 Upcoming Analyzed Fixtures")
             rows = []
             for dt, fh, fa, eo1, eox, eo2, _ in upcoming_fixtures:
                 fo = pr.find_odds(fh, fa, odds_dict); has_o = bool(fo or eo1)
@@ -253,27 +275,25 @@ elif active_tab == "🤖 AI Commander":
         if ai_mode.startswith("📅") and gkey:
             raw_d, _ = pr.load_goal_by_date(cmd_dt.strftime("%Y-%m-%d"), gkey)
             av_lgs = sorted({g["League"] for g in raw_d if not g.get("IsFinished")})
-            picked_dlgs = st.multiselect("Filter Leagues (blank = top 20)", av_lgs, key="cmd_dlgs")
+            picked_dlgs = st.multiselect("Filter Competitions (blank = scan top 20)", av_lgs, key="cmd_dlgs")
         elif ai_mode.startswith("🌍"):
             picked_lgs = st.multiselect("Choose Leagues", list(pr.SCAN_LEAGUES.keys()), default=["🇬🇧 Premier League","🇪🇸 La Liga","🏆 UEFA Champions League","🟠 UEFA Europa League"])
         
-        # 1-Click Action Buttons including dedicated 1H Goals & 1H Corners
-        cc1 = st.columns(5); cc2 = st.columns(5); qcmd = None
-        if cc1[0].button("🎯 10 Safest", use_container_width=True): qcmd = "Give me the 10 safest predictions for today's matches."
-        if cc1[1].button("⚽ 1H Ov 0.5", use_container_width=True): qcmd = "Find games likely to produce 1st half goals over 0.5."
-        if cc1[2].button("🚩 1H Corners", use_container_width=True): qcmd = "Give me the strongest 1st half corner predictions today."
-        if cc1[3].button("⚽ Over 1.5", use_container_width=True): qcmd = "Find games likely to produce Over 1.5 goals."
-        if cc1[4].button("🔥 Over 2.5", use_container_width=True): qcmd = "Find games likely to produce Over 2.5 goals."
-
-        if cc2[0].button("🚩 Corners 8.5", use_container_width=True): qcmd = "Give me the strongest Over 8.5 corner predictions today."
-        if cc2[1].button("💎 BTTS (GG)", use_container_width=True): qcmd = "Find matches with high chances of BTTS."
-        if cc2[2].button("🏆 5 Straight Wins", use_container_width=True): qcmd = "Give me 5 strong home or away straight wins."
-        if cc2[3].button("🎲 10 Risky", use_container_width=True): qcmd = "Generate 10 risky selections with attractive odds."
-        if cc2[4].button("📊 15 Strongest", use_container_width=True): qcmd = "Give me 15 matches with the strongest statistical predictions."
-
+        # 1-Click Natural Language Commands
+        cc1 = st.columns(4); cc2 = st.columns(4); qcmd = None
+        if cc1[0].button("🎯 **10 Safest**", use_container_width=True): qcmd = "Give me the 10 safest predictions for today's matches."
+        if cc1[1].button("⚽ **1H Goals (0.5)**", use_container_width=True): qcmd = "Find games likely to produce 1H Over 0.5 goals."
+        if cc1[2].button("🚩 **1H Corners (3.5)**", use_container_width=True): qcmd = "Give me the strongest 1H Over 3.5 corner predictions today."
+        if cc1[3].button("⚽ **Over 1.5**", use_container_width=True): qcmd = "Find games likely to produce Over 1.5 goals."
+        if cc2[0].button("🔥 **Over 2.5**", use_container_width=True): qcmd = "Find games likely to produce Over 2.5 goals."
+        if cc2[1].button("💎 **BTTS (GG)**", use_container_width=True): qcmd = "Find matches with high chances of BTTS."
+        if cc2[2].button("🏆 **Straight Wins**", use_container_width=True): qcmd = "Give me 5 strong home or away straight wins."
+        if cc2[3].button("🎲 **10 Risky**", use_container_width=True): qcmd = "Generate 10 risky selections with attractive odds."
+        
         with st.form("ai_cmd_form", clear_on_submit=False):
-            tcmd = st.text_input("Ask Your Personal AI Analyst:", placeholder="e.g. Find matches with high chances of 1H goals or 1H corners")
+            tcmd = st.text_input("Ask Your Personal AI Analyst:", placeholder="e.g. Find matches with high chances of 1H Over 0.5 goals")
             csub = st.form_submit_button("Run AI Analysis 🚀")
+        
         cmd_txt = qcmd if qcmd else (tcmd.strip() if csub and tcmd.strip() else None)
         if cmd_txt:
             with st.spinner("Retrieving fixtures & running statistical models..."):
@@ -285,20 +305,17 @@ elif active_tab == "🤖 AI Commander":
                 st.session_state.cmd_result = pr.command_ai_multi(ai_prov, ai_key, gms, cmd_txt)
                 pr.save_state("cmd_games", gms[:40])
                 pr.save_state("cmd_result", st.session_state.cmd_result)
+        
         if st.session_state.cmd_result: st.markdown(f'<div class="glass-card">{st.session_state.cmd_result}</div>', unsafe_allow_html=True)
         if st.session_state.cmd_games:
-            cat_view = st.selectbox(
-                "Browse Predictions by Category",
-                [
-                    "All Reliable Picks", "Top Predictions (75%+)", "1H Over 0.5 Goals",
-                    "1H Corners Over 3.5", "Over 1.5 Goals", "Over 2.5 Goals",
-                    "Corners Over 8.5", "Straight Wins", "BTTS (GG)", "Risky (<65%)"
-                ]
-            )
+            cat_view = st.selectbox("Filter Predictions by Market Category", [
+                "All Reliable Picks", "Top Predictions (75%+)", "⚽ 1H Over 0.5 Goals", "🚩 1H Corners Over 3.5",
+                "Over 1.5 Goals", "Over 2.5 Goals", "Corners Over 8.5", "Straight Wins", "BTTS (GG)", "Risky (<65%)"
+            ])
             gpool = st.session_state.cmd_games
             if cat_view == "Top Predictions (75%+)": view_l = [g for g in gpool if g.get("Reliable") and g.get("SafeProb",0) >= 0.75]
-            elif cat_view == "1H Over 0.5 Goals": view_l = sorted([g for g in gpool if g.get("Reliable") and "1H Over 0.5" in g.get("_mkts",{})], key=lambda x: x["_mkts"]["1H Over 0.5"], reverse=True)[:15]
-            elif cat_view == "1H Corners Over 3.5": view_l = sorted([g for g in gpool if "1H Corners Over 3.5" in g.get("_mkts",{})], key=lambda x: x["_mkts"]["1H Corners Over 3.5"], reverse=True)[:15]
+            elif cat_view == "⚽ 1H Over 0.5 Goals": view_l = sorted([g for g in gpool if g.get("Reliable") and "1H Over 0.5" in g.get("_mkts",{})], key=lambda x: x["_mkts"]["1H Over 0.5"], reverse=True)[:15]
+            elif cat_view == "🚩 1H Corners Over 3.5": view_l = sorted([g for g in gpool if g.get("Reliable") and "1H Corners Over 3.5" in g.get("_mkts",{})], key=lambda x: x["_mkts"]["1H Corners Over 3.5"], reverse=True)[:15]
             elif cat_view == "Over 1.5 Goals": view_l = sorted([g for g in gpool if g.get("Reliable")], key=lambda x: x["_mkts"].get("Over 1.5",0), reverse=True)[:15]
             elif cat_view == "Over 2.5 Goals": view_l = sorted([g for g in gpool if g.get("Reliable")], key=lambda x: x["_mkts"].get("Over 2.5",0), reverse=True)[:15]
             elif cat_view == "Corners Over 8.5": view_l = sorted([g for g in gpool if "Corners Over 8.5" in g.get("_mkts",{})], key=lambda x: x["_mkts"]["Corners Over 8.5"], reverse=True)[:15]
@@ -314,10 +331,10 @@ elif active_tab == "🤖 AI Commander":
             df_lm = pr.load_goal_fixtures(lm["lid"], gkey)[0] if (lm.get("lid") and gkey) else (df_league if not df_league.empty else pr._match_builtin_df(lm["lg"]))
             res_lm = pr.analyze_fixture(df_lm, lm["home"], lm["away"], lm["o1"], lm["ox"], lm["o2"])
             news_lm = _safe_news(lm["home"], lm["away"], lm["lg"], lm.get("eid",""), lm.get("fid",""), af_key)
-            st.success(f"**Active:** {res_lm['Match']} ({lm['lg']}) | Tip: `{res_lm['Tip']}` ({res_lm['Prob']}%)")
+            st.success(f"**Active:** **{res_lm['Match']}** ({lm['lg']}) | Recommended: **{res_lm['Tip']}** ({res_lm['Prob']}%)")
             ctx = pr.build_ctx(res_lm, pr.get_h2h(df_lm, lm["home"], lm["away"]), lm["lg"], news_lm)
             with st.form("ai_form", clear_on_submit=True):
-                tq = st.text_input("Ask AI:", placeholder="Ask about 1H goals, 1H corners, full-time markets, or risks...")
+                tq = st.text_input("Ask AI Analyst:", placeholder="Ask about 1H goals, corners, risks, or odds...")
                 sub = st.form_submit_button("Ask AI 🚀")
             if sub and tq.strip():
                 st.session_state.ai_messages.append({"role":"user","content":tq.strip()})
