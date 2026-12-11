@@ -4,10 +4,10 @@ from scipy.stats import poisson
 from data_sources import *
 
 def conf_tier(prob_pct):
-    if prob_pct >= 85: return "Very Strong (85-100%)"
-    if prob_pct >= 75: return "Strong (75-84%)"
-    if prob_pct >= 65: return "Moderate (65-74%)"
-    return "Weak (<65%)"
+    if prob_pct >= 75: return "High"
+    if prob_pct >= 60: return "Medium"
+    if prob_pct >= 45: return "Low"
+    return "Insufficient Data"
 
 def compute_standings(df):
     if df.empty or "HomeTeam" not in df.columns or "FTHG" not in df.columns:
@@ -106,58 +106,102 @@ def analyze_fixture(df, home, away, o1=1.85, ox=3.50, o2=4.20):
     if a5["form"] == "-" and a10["form"] != "-": a5 = a10
     ahg = max(float(df["FTHG"].mean()), 0.6) if not df.empty else 1.35
     aag = max(float(df["FTAG"].mean()), 0.5) if not df.empty else 1.15
+
     if h5["form"] == "-" and a5["form"] == "-" and o1 > 1.01 and ox > 1.01 and o2 > 1.01:
         si = (1/o1) + (1/ox) + (1/o2)
-        eh, ea = float(np.clip(0.85 + ((1/o1)/si)*1.55, 0.6, 2.75)), float(np.clip(0.70 + ((1/o2)/si)*1.45, 0.5, 2.50))
+        eh = float(np.clip(0.85 + ((1/o1)/si)*1.55, 0.6, 2.75))
+        ea = float(np.clip(0.70 + ((1/o2)/si)*1.45, 0.5, 2.50))
     else:
         reh = ((h5["gf"]*0.55 + h10["gf"]*0.45)/ahg) * ((a5["ga"]*0.55 + a10["ga"]*0.45)/ahg) * ahg
         rea = ((a5["gf"]*0.55 + a10["gf"]*0.45)/aag) * ((h5["ga"]*0.55 + h10["ga"]*0.45)/aag) * aag
-        eh, ea = float(np.clip(reh*0.72 + ahg*0.28, 0.55, 2.85)), float(np.clip(rea*0.72 + aag*0.28, 0.45, 2.55))
-    mat = np.array([[poisson.pmf(i, eh)*poisson.pmf(j, ea)*dixon_coles_weight(i, j, eh, ea) for j in range(7)] for i in range(7)])
+        eh = float(np.clip(reh*0.72 + ahg*0.28, 0.55, 2.85))
+        ea = float(np.clip(rea*0.72 + aag*0.28, 0.45, 2.55))
+
+    mat = np.zeros((7, 7))
+    for i in range(7):
+        for j in range(7):
+            mat[i, j] = poisson.pmf(i, eh) * poisson.pmf(j, ea) * dixon_coles_weight(i, j, eh, ea)
     mat = mat / np.sum(mat)
-    p1, px, p2 = min(float(np.sum(np.tril(mat,-1))), 0.78), float(np.sum(np.diag(mat))), min(float(np.sum(np.triu(mat,1))), 0.78)
+
+    p1 = min(float(np.sum(np.tril(mat,-1))), 0.78)
+    px = float(np.sum(np.diag(mat)))
+    p2 = min(float(np.sum(np.triu(mat,1))), 0.78)
     tot = p1 + px + p2; p1, px, p2 = p1/tot, px/tot, p2/tot
     p1x, px2, p12 = p1 + px, p2 + px, p1 + p2
-    dnb1, dnb2 = p1 / max(p1 + p2, 0.01), p2 / max(p1 + p2, 0.01)
+    dnb1 = p1 / max(p1 + p2, 0.01)
+    dnb2 = p2 / max(p1 + p2, 0.01)
+
+    # Goal probabilities
     po05 = float(sum(mat[i,j] for i in range(7) for j in range(7) if i+j > 0))
     po15 = float(sum(mat[i,j] for i in range(7) for j in range(7) if i+j > 1))
     po25 = float(sum(mat[i,j] for i in range(7) for j in range(7) if i+j > 2))
     po35 = float(sum(mat[i,j] for i in range(7) for j in range(7) if i+j > 3))
-    pu25, pu35 = 1.0 - po25, 1.0 - po35
-    pbtts = float(sum(mat[i,j] for i in range(1,7) for j in range(1,7))); png = 1.0 - pbtts
+    pu15 = 1.0 - po15
+    pu25 = 1.0 - po25
+    pu35 = 1.0 - po35
+    pbtts = float(sum(mat[i,j] for i in range(1,7) for j in range(1,7)))
+    png = 1.0 - pbtts
 
+    # Team individual goals
+    p_h_ov05 = 1.0 - float(poisson.cdf(0, eh))
+    p_a_ov05 = 1.0 - float(poisson.cdf(0, ea))
+    p_h_ov15 = 1.0 - float(poisson.cdf(1, eh))
+    p_a_ov15 = 1.0 - float(poisson.cdf(1, ea))
+
+    # All Core Markets Map
     mkts = {
         "Home Win (1)": p1, "Draw (X)": px, "Away Win (2)": p2,
-        "1X": p1x, "X2": px2, "12": p12, "DNB 1": dnb1, "DNB 2": dnb2,
+        "1X": p1x, "X2": px2, "12": p12,
+        "DNB 1": dnb1, "DNB 2": dnb2,
         "Over 0.5": po05, "Over 1.5": po15, "Over 2.5": po25, "Over 3.5": po35,
-        "Under 2.5": pu25, "Under 3.5": pu35, "BTTS Yes": pbtts, "BTTS No": png,
+        "Under 1.5": pu15, "Under 2.5": pu25, "Under 3.5": pu35,
+        "BTTS Yes": pbtts, "BTTS No": png,
+        "Home Team Over 0.5": p_h_ov05, "Away Team Over 0.5": p_a_ov05,
+        "Home Team Over 1.5": p_h_ov15, "Away Team Over 1.5": p_a_ov15,
+        "Asian Handicap Home -0.5": p1, "Asian Handicap Away +0.5": p1x,
+        "Asian Handicap Away -0.5": p2, "Asian Handicap Home +0.5": px2,
     }
 
-    # 1st-Half Goals Modeling (HTHG / HTAG empirical or Poisson)
+    # 1st-Half & 2nd-Half Goals
     ht_exp = max(0.40, (eh + ea) * 0.44)
+    sh_exp = max(0.45, (eh + ea) * 0.56)
     if h10["ht_n"] >= 4 and a10["ht_n"] >= 4:
         obs_ht = (h10["ht_gf"] + a10["ht_ga"] + a10["ht_gf"] + h10["ht_ga"]) / 2.0
         ht_exp = max(0.35, obs_ht * 0.65 + ht_exp * 0.35)
     mkts["1H Over 0.5"] = 1.0 - float(poisson.cdf(0, ht_exp))
     mkts["1H Over 1.5"] = 1.0 - float(poisson.cdf(1, ht_exp))
+    mkts["2H Over 0.5"] = 1.0 - float(poisson.cdf(0, sh_exp))
 
-    # Match Corners & 1st-Half Corners Modeling
-    # Empirical football fact: ~46.5% of match corners occur in the first half
-    c_exp = h_cexp = a_cexp = ht_cexp = None
+    # Half-Time 1X2
+    ht_h_exp = max(0.20, eh * 0.44)
+    ht_a_exp = max(0.20, ea * 0.44)
+    p_ht1 = 1.0 - float(poisson.cdf(0, ht_h_exp))
+    p_ht2 = 1.0 - float(poisson.cdf(0, ht_a_exp))
+    p_htx = max(0.25, 1.0 - abs(p_ht1 - p_ht2) * 0.6)
+    mkts["HT 1"] = p_ht1 * 0.45
+    mkts["HT X"] = p_htx * 0.50
+    mkts["HT 2"] = p_ht2 * 0.45
+
+    # Corner Markets
+    c_exp = ht_cexp = None
     if h10["c_n"] >= 4 and a10["c_n"] >= 4:
-        hc_src, ac_src = (h5 if h5["c_n"] >= 3 else h10), (a5 if a5["c_n"] >= 3 else a10)
+        hc_src = h5 if h5["c_n"] >= 3 else h10
+        ac_src = a5 if a5["c_n"] >= 3 else a10
         h_cexp = max(1.5, (hc_src["c_for"] + ac_src["c_ag"]) / 2.0)
         a_cexp = max(1.5, (ac_src["c_for"] + hc_src["c_ag"]) / 2.0)
         c_exp = h_cexp + a_cexp
         ht_cexp = c_exp * 0.465
-        for k in [6, 7, 8, 9, 10]: mkts[f"Corners Over {k}.5"] = 1.0 - float(poisson.cdf(k, c_exp))
+        for k in [6, 7, 8, 9, 10]:
+            mkts[f"Corners Over {k}.5"] = 1.0 - float(poisson.cdf(k, c_exp))
+            mkts[f"Corners Under {k}.5"] = float(poisson.cdf(k, c_exp))
         mkts["Home Corners Over 3.5"] = 1.0 - float(poisson.cdf(3, h_cexp))
+        mkts["Home Corners Over 4.5"] = 1.0 - float(poisson.cdf(4, h_cexp))
         mkts["Away Corners Over 3.5"] = 1.0 - float(poisson.cdf(3, a_cexp))
-        # Dedicated 1st-Half Corners probabilities
+        mkts["Away Corners Over 4.5"] = 1.0 - float(poisson.cdf(4, a_cexp))
         mkts["1H Corners Over 3.5"] = 1.0 - float(poisson.cdf(3, ht_cexp))
         mkts["1H Corners Over 4.5"] = 1.0 - float(poisson.cdf(4, ht_cexp))
 
-    # Cards Modeling
+    # Cards
     cd_exp = None
     if h10["cd_n"] >= 4 and a10["cd_n"] >= 4:
         cd_exp = max(1.0, (h10["cd_for"] + a10["cd_ag"] + a10["cd_for"] + h10["cd_ag"]) / 2.0)
@@ -176,23 +220,28 @@ def analyze_fixture(df, home, away, o1=1.85, ox=3.50, o2=4.20):
     combo = ("1 & Over 1.5" if (p1>=0.54 and po15>=0.68) else ("2 & Over 1.5" if (p2>=0.54 and po15>=0.68) else ("1X & Under 3.5" if (p1x>=0.72 and pu35>=0.65) else ("X2 & Under 3.5" if (px2>=0.72 and pu35>=0.65) else ("Over 2.5 & BTTS" if (po25>=0.54 and pbtts>=0.54) else f"{tip} & {'Over 1.5' if po15>=0.65 else 'Under 3.5'}")))))
     evs = {"1":p1*o1-1,"X":px*ox-1,"2":p2*o2-1}; bevs = max(evs, key=evs.get); bev = evs[bevs]
     risks = []
-    if h10["n"] < 4 or a10["n"] < 4: risks.append("Low sample size (<4 games)")
+    if h10["n"] < 4 or a10["n"] < 4: risks.append("Insufficient data (<4 games in database)")
     if px >= 0.28: risks.append("Elevated draw probability")
     if abs(h5["power"] - a5["power"]) <= 12: risks.append("Closely matched teams")
     if not risks: risks.append("Standard match variance")
     tier = conf_tier(round(cp * 100))
 
-    # Formatted Badges for 1H Goals & 1H Corners
     badge_1h = f"1H Ov 0.5: {mkts['1H Over 0.5']*100:.0f}%"
     badge_corn = f"1H Corn Ov 3.5: {mkts['1H Corners Over 3.5']*100:.0f}%" if ht_cexp else (f"Corn Ov 8.5: {mkts['Corners Over 8.5']*100:.0f}%" if c_exp else "-")
-
     verdict = f"{home} [{h_pos}] vs {away} [{a_pos}] | xG {eh:.2f}-{ea:.2f} | 1H Exp {ht_exp:.2f}G | Safest: {sn} ({sp_v*100:.0f}%)"
+
     return {
         "Match": f"{home} vs {away}", "Market": mkt, "Tip": tip, "Prob": round(cp*100), "Tier": tier,
         "Conf": conf, "Safest": f"{sn} ({sp_v*100:.0f}%)", "Combo": combo, "1": o1, "X": ox, "2": o2,
         "O/U 2.5": f"{'Over' if po25>=0.52 else 'Under'} ({po25*100:.0f}%)", "BTTS": f"{pbtts*100:.0f}%",
-        "1H Ov 0.5": badge_1h,
-        "Corners": badge_corn,
+        "1H Ov 0.5": badge_1h, "Corners": badge_corn,
         "Score": ts[0].split(" ")[0], "Risks": " • ".join(risks),
-        "_raw": {"home":home,"away":away,"eh":eh,"ea":ea,"h_pos":h_pos,"a_pos":a_pos,"p1":p1,"px":px,"p2":p2,"p1x":p1x,"px2":px2,"p12":p12,"dnb1":dnb1,"dnb2":dnb2,"po05":po05,"po15":po15,"po25":po25,"po35":po35,"pu25":pu25,"pu35":pu35,"pbtts":pbtts,"png":png,"mkts":mkts,"ht_exp":ht_exp,"c_exp":c_exp,"ht_cexp":ht_cexp,"top_scores":ts,"verdict":verdict,"ev":evs,"h5":h5,"a5":a5,"h10":h10,"a10":a10,"sprob":sp_v,"bev":bev,"bevs":bevs,"cp":cp,"reliable":(h10["n"]>=4 and a10["n"]>=4)},
-        }
+        "_raw": {
+            "home":home,"away":away,"eh":eh,"ea":ea,"h_pos":h_pos,"a_pos":a_pos,
+            "p1":p1,"px":px,"p2":p2,"p1x":p1x,"px2":px2,"p12":p12,"dnb1":dnb1,"dnb2":dnb2,
+            "po05":po05,"po15":po15,"po25":po25,"po35":po35,"pu15":pu15,"pu25":pu25,"pu35":pu35,
+            "pbtts":pbtts,"png":png,"mkts":mkts,"ht_exp":ht_exp,"c_exp":c_exp,"ht_cexp":ht_cexp,
+            "top_scores":ts,"verdict":verdict,"ev":evs,"h5":h5,"a5":a5,"h10":h10,"a10":a10,
+            "sprob":sp_v,"bev":bev,"bevs":bevs,"cp":cp,"reliable":(h10["n"]>=4 and a10["n"]>=4)
+        },
+    }
