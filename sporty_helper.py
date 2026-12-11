@@ -3,13 +3,12 @@ import re
 
 NAVY_PRO_CSS = """<style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-html, body, [data-testid="stAppViewContainer"], section.main {
+[data-testid="stAppViewContainer"] {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background: #0B1120;
     color: #F8FAFC;
-    overflow-y: auto !important;
 }
-.block-container { max-width: 1120px; padding-top: 0.75rem; padding-bottom: 10rem !important; overflow-x: hidden; }
+.block-container { max-width: 1120px; padding-top: 0.75rem; padding-bottom: 6rem; }
 [data-testid="stHeader"] { background: rgba(11,17,32,0.88); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(148,163,184,0.12); }
 [data-testid="stSidebar"] { background: #0F172A; border-right: 1px solid rgba(148,163,184,0.14); }
 .top-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; background:#0F172A; border:1px solid rgba(148,163,184,0.16); border-radius:12px; padding:10px 14px; margin-bottom:10px; }
