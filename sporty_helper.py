@@ -17,6 +17,7 @@ SPORTY_MENU = {
     "Over 1.5": "Over/Under -> Over 1.5",
     "Over 2.5": "Over/Under -> Over 2.5",
     "Over 3.5": "Over/Under -> Over 3.5",
+    "Under 1.5": "Over/Under -> Under 1.5",
     "Under 2.5": "Over/Under -> Under 2.5",
     "Under 3.5": "Over/Under -> Under 3.5",
     "GG": "GG/NG -> GG (Both Teams Score)",
@@ -26,14 +27,26 @@ SPORTY_MENU = {
     "1H Over 0.5": "1st Half -> Over 0.5 Goals",
     "1H Over 1.5": "1st Half -> Over 1.5 Goals",
     "2H Over 0.5": "2nd Half -> Over 0.5 Goals",
-    "2H Over 1.5": "2nd Half -> Over 1.5 Goals",
-    "1H Corners Over 3.5": "1st Half - Corners -> Over 3.5",
-    "1H Corners Over 4.5": "1st Half - Corners -> Over 4.5",
+    "Home Team Over 0.5": "Home Team -> Over 0.5 Goals",
+    "Away Team Over 0.5": "Away Team -> Over 0.5 Goals",
+    "Home Team Over 1.5": "Home Team -> Over 1.5 Goals",
+    "Away Team Over 1.5": "Away Team -> Over 1.5 Goals",
+    "HT 1": "Half Time Result -> Home",
+    "HT X": "Half Time Result -> Draw",
+    "HT 2": "Half Time Result -> Away",
+    "Asian Handicap Home -0.5": "Asian Handicap -> Home -0.5",
+    "Asian Handicap Away +0.5": "Asian Handicap -> Away +0.5",
+    "Asian Handicap Away -0.5": "Asian Handicap -> Away -0.5",
+    "Asian Handicap Home +0.5": "Asian Handicap -> Home +0.5",
+    "1H Corners Over 3.5": "1st Half Corners -> Over 3.5",
+    "1H Corners Over 4.5": "1st Half Corners -> Over 4.5",
     "Corners Over 6.5": "Corners -> Over 6.5",
     "Corners Over 7.5": "Corners -> Over 7.5",
     "Corners Over 8.5": "Corners -> Over 8.5",
     "Corners Over 9.5": "Corners -> Over 9.5",
     "Corners Over 10.5": "Corners -> Over 10.5",
+    "Corners Under 8.5": "Corners -> Under 8.5",
+    "Corners Under 9.5": "Corners -> Under 9.5",
     "Home Corners Over 3.5": "Home Corners -> Over 3.5",
     "Away Corners Over 3.5": "Away Corners -> Over 3.5",
     "Cards Over 3.5": "Bookings -> Over 3.5 Cards",
@@ -83,41 +96,38 @@ def _pick_for_market(item, market_choice):
     if market_choice == "Match Result (1X2)":
         cands = [(k, mkts[k]) for k in ("Home Win (1)", "Away Win (2)", "Draw (X)") if k in mkts]
         if cands:
-            best_k, best_p = max(cands, key=lambda x: x[1])
-            return best_k, round(best_p * 100)
+            bk, bp = max(cands, key=lambda x: x[1])
+            return bk, round(bp * 100)
         return str(item.get("Tip", "1")), int(item.get("Prob", 60))
     if market_choice == "Double Chance":
         cands = [(k, mkts[k]) for k in ("1X", "X2", "12") if k in mkts]
         if cands:
-            best_k, best_p = max(cands, key=lambda x: x[1])
-            return best_k, round(best_p * 100)
+            bk, bp = max(cands, key=lambda x: x[1])
+            return bk, round(bp * 100)
         sr = str(item.get("Safest", "1X (72%)"))
         return sr.split(" (")[0].strip(), _pct(sr, 72)
     if market_choice == "Draw No Bet":
         if "DNB 1" in mkts and "DNB 2" in mkts:
             return ("DNB 1", round(mkts["DNB 1"] * 100)) if mkts["DNB 1"] >= mkts["DNB 2"] else ("DNB 2", round(mkts["DNB 2"] * 100))
         return None, 0
-    if market_choice in ("Over 1.5 Goals", "Over 2.5 Goals", "BTTS (GG)", "1H Over 0.5", "1H Corners Over 3.5", "1H Corners Over 4.5", "Corners Over 8.5", "Cards Over 3.5"):
-        key_map = {
-            "Over 1.5 Goals": "Over 1.5",
-            "Over 2.5 Goals": "Over 2.5",
-            "BTTS (GG)": "BTTS Yes",
-            "1H Over 0.5": "1H Over 0.5",
-            "1H Corners Over 3.5": "1H Corners Over 3.5",
-            "1H Corners Over 4.5": "1H Corners Over 4.5",
-            "Corners Over 8.5": "Corners Over 8.5",
-            "Cards Over 3.5": "Cards Over 3.5",
+    if market_choice in ("Over 0.5 Goals", "Over 1.5 Goals", "Over 2.5 Goals", "Over 3.5 Goals", "Under 1.5 Goals", "Under 2.5 Goals", "Under 3.5 Goals", "BTTS (GG)", "1H Over 0.5", "1H Over 1.5", "2H Over 0.5", "Home Team Over 0.5", "Away Team Over 0.5", "1H Corners Over 3.5", "Corners Over 8.5", "Cards Over 3.5"):
+        k_map = {
+            "Over 0.5 Goals": "Over 0.5", "Over 1.5 Goals": "Over 1.5", "Over 2.5 Goals": "Over 2.5", "Over 3.5 Goals": "Over 3.5",
+            "Under 1.5 Goals": "Under 1.5", "Under 2.5 Goals": "Under 2.5", "Under 3.5 Goals": "Under 3.5",
+            "BTTS (GG)": "BTTS Yes", "1H Over 0.5": "1H Over 0.5", "1H Over 1.5": "1H Over 1.5", "2H Over 0.5": "2H Over 0.5",
+            "Home Team Over 0.5": "Home Team Over 0.5", "Away Team Over 0.5": "Away Team Over 0.5",
+            "1H Corners Over 3.5": "1H Corners Over 3.5", "Corners Over 8.5": "Corners Over 8.5", "Cards Over 3.5": "Cards Over 3.5"
         }
-        k = key_map[market_choice]
-        if k in mkts:
+        k = k_map.get(market_choice)
+        if k and k in mkts:
             return k, round(mkts[k] * 100)
         return None, 0
     if mkts:
-        safe_keys = ["1H Over 0.5", "1H Corners Over 3.5", "1X", "X2", "Over 1.5", "Under 3.5", "DNB 1", "DNB 2", "Corners Over 8.5", "Home Win (1)", "Away Win (2)", "BTTS Yes", "Over 2.5"]
+        safe_keys = ["1H Over 0.5", "1H Corners Over 3.5", "1X", "X2", "Over 1.5", "Under 3.5", "Home Team Over 0.5", "Away Team Over 0.5", "DNB 1", "DNB 2", "Corners Over 8.5", "Home Win (1)", "Away Win (2)", "BTTS Yes", "Over 2.5"]
         cands = [(k, mkts[k]) for k in safe_keys if k in mkts]
         if cands:
-            best_k, best_p = max(cands, key=lambda x: x[1])
-            return best_k, round(best_p * 100)
+            bk, bp = max(cands, key=lambda x: x[1])
+            return bk, round(bp * 100)
     sr = str(item.get("Safest", "1X (72%)"))
     return sr.split(" (")[0].strip(), _pct(sr, 70)
 
@@ -130,8 +140,8 @@ def generate_advanced_ticket(items, market_choice="Best Mixed", num_games=5, min
         if not pick or prob <= 0:
             continue
         if risk_level.startswith("Low") and prob < 75: continue
-        elif risk_level.startswith("Medium") and prob < 65: continue
-        elif risk_level.startswith("High") and not (48 <= prob <= 70): continue
+        elif risk_level.startswith("Medium") and prob < 60: continue
+        elif risk_level.startswith("High") and not (45 <= prob <= 68): continue
         elif risk_level.startswith("Very High") and prob >= 60: continue
         o1, ox, o2 = _parse_odds(item)
         odd = _est_leg_odd(pick, prob, o1, ox, o2)
@@ -159,14 +169,14 @@ def generate_advanced_ticket(items, market_choice="Best Mixed", num_games=5, min
         })
 
     if not legs:
-        return [], 1.0, 0.0, 0.0, "", "No matches matched your filters (try adjusting Risk Level, Min/Max Odds, or Market)."
+        return [], 1.0, 0.0, 0.0, "", "No matches matched your filters (adjust Risk Level, Min/Max Odds, or Market)."
 
     total_odds = round(total_odds, 2)
     est_payout = round(stake * total_odds, 2)
     comb_pct = round(comb_prob * 100, 1)
     lines = [
         "AI TICKET (" + str(len(legs)) + " Legs | " + risk_level + ")",
-        "Combined Hit Chance: ~" + str(comb_pct) + "% (Accumulator multiplies risk)",
+        "Combined Hit Chance: ~" + str(comb_pct) + "% (Accumulators multiply risk)",
         "----------------------------",
     ]
     for i, l in enumerate(legs, 1):
@@ -178,17 +188,17 @@ def generate_advanced_ticket(items, market_choice="Best Mixed", num_games=5, min
 
 def build_sporty_ticket(items, style="Safest Acca", max_legs=5, stake=1000.0):
     m = "Double Chance" if "Safest" in style else ("Match Result (1X2)" if "Best Tip" in style else ("Over 2.5 Goals" if "Goals" in style else "Best Mixed"))
-    r = "Medium (65%+)" if "Safest" in style else "High (48-70%)"
+    r = "Medium (60%+)" if "Safest" in style else "High (45-68%)"
     legs, toto, estp, _, txt, _ = generate_advanced_ticket(items, m, max_legs, 1.05, 8.0, r, stake)
     if not legs:
-        legs, toto, estp, _, txt, _ = generate_advanced_ticket(items, "Best Mixed", max_legs, 1.05, 10.0, "High (48-70%)", stake)
+        legs, toto, estp, _, txt, _ = generate_advanced_ticket(items, "Best Mixed", max_legs, 1.05, 10.0, "High (45-68%)", stake)
     return legs, toto, estp, txt
 
 def render_date_cards(games):
     cards = []
     for g in games:
         lg = html.escape(str(g.get("League", "Soccer")))
-        tm = html.escape(str(g.get("DateTime", ""))[-9:] or str(g.get("DateTime", "")))
+        tm = html.escape(str(g.get("TimeWAT") or str(g.get("DateTime", ""))[-9:] or "TBD"))
         hm, aw = html.escape(str(g.get("Home", ""))), html.escape(str(g.get("Away", "")))
         oh = ('<span class="p-green">1: '+str(g["1"])+'</span><span class="p-blue">X: '+str(g["X"])+'</span><span class="p-gold">2: '+str(g["2"])+'</span>') if (g.get("1") and g.get("X") and g.get("2")) else '<span class="p-muted">No live odds</span>'
         cards.append('<div class="mcard"><div class="mmeta">'+lg+' - '+tm+'</div><div class="mtitle">'+hm+' vs '+aw+'</div><div class="prow">'+oh+'</div></div>')
@@ -197,7 +207,9 @@ def render_date_cards(games):
 def render_analysis_cards(rows):
     cards = []
     for r in rows:
-        dt = html.escape(str(r.get("Date", "")))
+        dt = html.escape(str(r.get("DateWAT") or r.get("Date", "")))
+        tm = html.escape(str(r.get("TimeWAT") or "") or "")
+        dt_full = (dt + " " + tm).strip()
         lg = (html.escape(str(r["League"])) + " - ") if r.get("League") else ""
         odds_t = html.escape(str(r.get("1/X/2") or r.get("Odds") or "-"))
         match_t = html.escape(str(r.get("Match", "")))
@@ -210,9 +222,21 @@ def render_analysis_cards(rows):
         ou_t = html.escape(str(r.get("O/U 2.5", "-")))
         bt_t = html.escape(str(r.get("BTTS", "-")))
         rk_t = html.escape(str(r.get("Risks", "")))
+        
+        # Confidence visual badges
+        tier_str = str(r.get("Tier") or r.get("CmdConf") or "")
+        if "High" in tier_str or "Strong" in tier_str:
+            badge_html = '<span class="p-green">High Confidence</span>'
+        elif "Medium" in tier_str or "Moderate" in tier_str:
+            badge_html = '<span class="p-blue">Medium Confidence</span>'
+        elif "Insufficient" in tier_str or tip_v == "Insufficient Data":
+            badge_html = '<span class="p-muted" style="color:#f87171;">Insufficient Data</span>'
+        else:
+            badge_html = '<span class="p-gold">Low Confidence</span>'
+
         extra = (' | 1H: <b>'+h1_t+'</b>' if h1_t != "-" else '') + (' | <b>'+cn_t+'</b>' if cn_t != "-" else '')
         rfoot = ('<div class="mmeta" style="margin-top:4px;color:#fca5a5;">Risk: '+rk_t+'</div>' if rk_t else '')
-        cards.append('<div class="mcard"><div class="mmeta">'+lg+dt+' | Odds: '+odds_t+'</div><div class="mtitle">'+match_t+'</div><div class="prow"><span class="p-green">Pick: '+tip_t+'</span><span class="p-blue">Safe: '+safe_t+'</span><span class="p-gold">O/U 2.5: '+ou_t+'</span></div><div class="mfoot">BTTS: <b>'+bt_t+'</b>'+extra+'</div>'+rfoot+'</div>')
+        cards.append('<div class="mcard"><div class="mmeta">'+lg+dt_full+' | Odds: '+odds_t+'</div><div class="mtitle">'+match_t+'</div><div class="prow"><span class="p-green">Pick: '+tip_t+'</span>'+badge_html+'<span class="p-gold">O/U 2.5: '+ou_t+'</span></div><div class="mfoot">Safe: <b>'+safe_t+'</b> | BTTS: <b>'+bt_t+'</b>'+extra+'</div>'+rfoot+'</div>')
     return "".join(cards)
 
 def render_sporty_cards(legs):
