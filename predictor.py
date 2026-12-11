@@ -1,10 +1,11 @@
 from market_engine import *
 from ai_advisor import *
 
-def _pack_scan(lg, dt, a, has_o, o1, ox, o2, dtag, lh="", la=""):
+def _pack_scan(lg, dt, a, has_o, o1, ox, o2, dtag, lh="", la="", dw="", tw=""):
     r = a["_raw"]
     return {
         "League": lg, "Date": dt, "Match": a["Match"],
+        "DateWAT": dw or str(dt)[:10], "TimeWAT": tw or str(dt)[11:16],
         "Odds": (str(o1) + "/" + str(ox) + "/" + str(o2)) if has_o else "-",
         "1": o1 if has_o else None, "X": ox if has_o else None, "2": o2 if has_o else None,
         "Market": a["Market"], "Tip": a["Tip"], "Prob": a["Prob"], "Tier": a["Tier"],
@@ -45,17 +46,17 @@ def enrich_date_games(games, gkey, odds_dict, max_leagues=25):
         else: has_o, o1, ox, o2 = False, 1.85, 3.50, 4.20
         a = analyze_fixture(df_h, g["Home"], g["Away"], o1, ox, o2); r = a["_raw"]
         has_h = r["reliable"]
-        if has_h or has_o:
-            tag = "Stats" if has_h else "Odds Only"
-            rows.append({
-                "League": lgn + " [" + tag + "]", "Date": g.get("DateTime", ""), "Match": a["Match"],
-                "1/X/2": (str(o1) + "/" + str(ox) + "/" + str(o2)) if has_o else "-",
-                "Tip": a["Tip"], "Conf": a["Conf"], "Prob": a["Prob"], "Tier": a["Tier"],
-                "Safest": a["Safest"], "Combo": a["Combo"], "O/U 2.5": a["O/U 2.5"],
-                "BTTS": a["BTTS"], "1H Ov 0.5": a["1H Ov 0.5"], "Corners": a["Corners"], "Score": a["Score"],
-            })
-        else:
-            rows.append({"League": lgn, "Date": g.get("DateTime", ""), "Match": a["Match"], "1/X/2": "-", "Tip": "Insufficient Data", "Safest": "Need >=4 games", "Combo": "-", "O/U 2.5": "-", "BTTS": "-", "Score": "-"})
+        tag = "Stats" if has_h else ("Odds Only" if has_o else "No Data")
+        rows.append({
+            "League": lgn + " [" + tag + "]", "Date": g.get("DateTime", ""),
+            "DateWAT": g.get("DateWAT", ""), "TimeWAT": g.get("TimeWAT", ""),
+            "Match": a["Match"],
+            "1/X/2": (str(o1) + "/" + str(ox) + "/" + str(o2)) if has_o else "-",
+            "Tip": a["Tip"], "Conf": a["Conf"], "Prob": a["Prob"], "Tier": a["Tier"],
+            "Safest": a["Safest"], "Combo": a["Combo"], "O/U 2.5": a["O/U 2.5"],
+            "BTTS": a["BTTS"], "1H Ov 0.5": a["1H Ov 0.5"], "Corners": a["Corners"], "Score": a["Score"],
+            "_mkts": r["mkts"], "Risks": a["Risks"], "Data": tag,
+        })
     return rows
 
 def scan_selected_leagues(league_names, odds_dict):
@@ -74,7 +75,7 @@ def scan_selected_leagues(league_names, odds_dict):
             res.append(_pack_scan(lname, dt, a, has_o, o1, ox, o2, dtag))
     return sorted(res, key=lambda x: (1 if x["Reliable"] else 0, x["Prob"], x["SafeProb"]), reverse=True)
 
-def scan_goal_date_games(date_iso, gkey, odds_dict, selected_leagues=None, deep_history=True, max_leagues=20):
+def scan_goal_date_games(date_iso, gkey, odds_dict, selected_leagues=None, deep_history=True, max_leagues=25):
     games, err = load_goal_by_date(date_iso, gkey)
     if err: return [], err
     up = [g for g in games if not g.get("IsFinished")]
@@ -98,7 +99,7 @@ def scan_goal_date_games(date_iso, gkey, odds_dict, selected_leagues=None, deep_
         o1, ox, o2 = (fo[0], fo[1], fo[2]) if fo else (1.85, 3.50, 4.20)
         a = analyze_fixture(df_h, g["Home"], g["Away"], o1, ox, o2); r = a["_raw"]
         dtag = "Stats" if r["reliable"] else ("Odds" if has_o else "NoData")
-        res.append(_pack_scan(lgn, g["DateTime"], a, has_o, o1, ox, o2, dtag, g.get("LogoH", ""), g.get("LogoA", "")))
+        res.append(_pack_scan(lgn, g["DateTime"], a, has_o, o1, ox, o2, dtag, g.get("LogoH", ""), g.get("LogoA", ""), g.get("DateWAT", ""), g.get("TimeWAT", "")))
     return sorted(res, key=lambda x: (1 if x["Reliable"] else (0.5 if x["Data"]=="Odds" else 0), x["Conf"], x["SafeProb"]), reverse=True), ""
 
 def scan_apifootball_date_games(date_iso, af_key, odds_dict):
@@ -113,8 +114,25 @@ def scan_apifootball_date_games(date_iso, af_key, odds_dict):
         o1, ox, o2 = (fo[0], fo[1], fo[2]) if fo else (1.85, 3.50, 4.20)
         a = analyze_fixture(bc[lgn], g["Home"], g["Away"], o1, ox, o2); r = a["_raw"]
         dtag = "Stats" if r["reliable"] else ("Odds" if has_o else "NoData")
-        res.append(_pack_scan(lgn, g["DateTime"], a, has_o, o1, ox, o2, dtag, g.get("LogoH", ""), g.get("LogoA", "")))
+        res.append(_pack_scan(lgn, g["DateTime"], a, has_o, o1, ox, o2, dtag, g.get("LogoH", ""), g.get("LogoA", ""), g.get("DateWAT", ""), g.get("TimeWAT", "")))
     return sorted(res, key=lambda x: (1 if x["Reliable"] else (0.5 if x["Data"]=="Odds" else 0), x["Conf"], x["SafeProb"]), reverse=True), ""
+
+def run_autonomous_nl_query(prov, key, cmd_text, gkey="", odds_dict=None, af_key="", active_games=None):
+    cmd_lower = str(cmd_text or "").lower()
+    target_date = parse_command_date(cmd_lower)
+    pool = active_games or []
+
+    # If active fixtures don't match the requested date or are empty, retrieve automatically
+    if not pool or "tomorrow" in cmd_lower or "yesterday" in cmd_lower:
+        if gkey:
+            pool, _ = scan_goal_date_games(target_date, gkey, odds_dict, None, True, 20)
+        elif af_key:
+            pool, _ = scan_apifootball_date_games(target_date, af_key, odds_dict)
+        else:
+            pool = scan_selected_leagues(list(SCAN_LEAGUES.keys())[:10], odds_dict)
+
+    response = command_ai_multi(prov, key, pool, cmd_text)
+    return pool, response, target_date
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def backtest_league_markets(df, sample_n=40):
